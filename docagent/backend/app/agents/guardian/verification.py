@@ -26,6 +26,28 @@ def numeric_signature(text):
     return tuple(_normalize_token(m.group()) for m in _NUMERIC_OR_SYMBOL.finditer(text))
 
 
+# Explicit English/French polarity and qualification markers. This is a
+# conservative lexical guard, not a parser or a semantic-equivalence proof.
+# Optional French ne/n’ is deliberately excluded: adding it may fix grammar.
+_MEANING_MARKERS = re.compile(
+    r"n't\b|\b(?:not|never|no|without|cannot|might|may|perhaps|possibly|probably|"
+    r"approximately|estimated|expected|allegedly|must|should|could|"
+    r"pas|jamais|sans|aucun(?:e|es|s)?|peut[- ]être|probablement|possiblement|"
+    r"environ|approximativement|estimé(?:e|es|s)?|prévu(?:e|es|s)?|"
+    r"pourrait|pourraient|devrait|devraient|doit|doivent)\b",
+    re.IGNORECASE,
+)
+
+
+def meaning_signature(text):
+    """Preserve explicit polarity/modality markers in their original order."""
+    normalized = text.replace("’", "'").casefold()
+    aliases = {"n't": "not", "cannot": "not", "peut être": "peut-être"}
+    return tuple(
+        aliases.get(match.group(), match.group()) for match in _MEANING_MARKERS.finditer(normalized)
+    )
+
+
 def _has_distinct_claim_evidence(evidence, sources):
     """Require two different quotations with independent source spans.
 
@@ -86,6 +108,9 @@ class EvidenceVerifier:
             proposed = source[:start] + item.replacement_text + source[end:]
             if numeric_signature(source) != numeric_signature(proposed):
                 rejected.append("changed_numeric_facts")
+                continue
+            if meaning_signature(source) != meaning_signature(proposed):
+                rejected.append("changed_meaning_markers")
                 continue
             if any(
                 start < old_end and old_start < end

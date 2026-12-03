@@ -15,8 +15,8 @@ not a replacement for the team's common release and integration milestones.
 | G1 — Numerical and evidence verification | P0 | Signed/ordered numeric checks, contextual edit validation, distinct contradiction citations | Safe edits remain available; unsafe examples rejected; both analysis modes tested; original unchanged | Done — local tests passed; pushed c08fcb3 |
 | G2 — Deterministic reasoning | P1 | Explicit arithmetic, signed amounts, unambiguous percentage changes, missing-field rules | Correct and incorrect bilingual fixtures; conservative abstention; both analysis modes under simulated outage | Done — local tests and lint passed; present in published Guardian history |
 | G3 — Analysis Agent | P1 | Grounded fact extraction with entities, dates, quantities, units, uncertainty | Synthetic evaluation with exact source citations, unsupported explicit numerical claims withheld | Done — local tests passed; pushed 86d472e |
-| G4 — Coherence Agent | P0 | Detect conflicts about the same entity/event and distinguish missing or uncertain information | Prompt contract and citation regressions; live positive/negative semantic evaluation pending | Patch tested; local validation pending |
-| G5 — Semantic Verification Agent | P0 | Improve factual-preservation prompts and assess the verification path for unsafe edits | Advanced-mode regression tests, explicit uncertainty, separately measured live cases; coordinate fast-mode changes | To do |
+| G4 — Coherence Agent | P0 | Detect conflicts about the same entity/event and distinguish missing or uncertain information | Prompt contract and citation regressions; live positive/negative semantic evaluation pending | Done — local tests and lint passed; commit/push pending confirmation |
+| G5 — Semantic Verification Agent | P0 | Improve factual-preservation prompts and assess the verification path for unsafe edits | Advanced-mode regression tests, explicit uncertainty, separately measured live cases; coordinate fast-mode changes | Patch tested; local validation pending |
 | G6 — Guardian workspace | P0 | Evidence highlighting, findings and agent activity UI | Actual frontend integration, accessible review, loading/partial/failure states | To do; coordinate frontend paths |
 | G7 — Integration and delivery | P0 | End-to-end tests, secure deployment, national-project integration and evaluation | Online demo, correct approval/export workflow, real measurements and documented limits | To do |
 
@@ -145,7 +145,44 @@ actual outcomes, exact citation validity, false positives and misses. Do not tre
 contract or mocked-response tests as measured model accuracy.
 
 Snapshot: 17 new tests passed; full suite 157 passed, 1 deselected in 6.38 seconds
-on Python 3.13.5. No live calls; local Ruff, tests and Git publication pending.
+on Python 3.13.5. No live calls. Local: 157 passed, 1 deselected in 10.37 seconds; Ruff, formatting (47 files), and dependencies passed. Git publication pending confirmation.
+
+## G5 — Semantic Verification Agent implementation
+
+Owned files: `backend/app/agents/guardian/semantic.py`,
+`backend/app/agents/guardian/verification.py`,
+`backend/tests/test_guardian_semantic.py`, and this roadmap.
+
+- Expand the Advanced-mode semantic reviewer instructions to reconstruct the
+  edited paragraph, preserve entity identity, attribution, polarity, uncertainty,
+  permissions, conditions and causal relationships; inspect combined edits and
+  reject uncertain factual equivalence. Keep the same provider schema and call count.
+- Require a consistent verdict: unique rejected indexes, one nonblank reason per
+  rejected index. Malformed verdicts raise the existing safe ProviderError;
+  the orchestrator still checks index bounds and withholds edits on failure.
+- Add a conservative local guard for explicit English/French polarity and modality
+  markers, comparing whole-paragraph signatures before/after each edit. This
+  applies to Fast and Advanced analysis and rewrite/chat suggestions. Optional
+  French ne/n' is not tracked; common English negation contractions normalize
+  to not. Existing numeric and source anchor checks remain intact.
+- Test removal/insertion of markers, safe grammar, malformed verdicts, out-of-bounds
+  indexes, simulated provider outage, and preservation of the original document.
+
+Limits: the lexical guard does not establish semantic equivalence. It can miss
+changed names, antonyms, implicit negation, altered scope, unlisted markers and
+unsafe combinations; it may reject harmless paraphrases or marker reordering.
+Some markers are ambiguous in context (e.g. May, pas, expected). The model's
+verdict remains fallible, even if structurally valid. Fast mode and targeted
+rewrite do not invoke the separate semantic reviewer; coordinate that shared
+orchestration trade-off before adding calls. No live Gemini accuracy measured.
+
+Live evaluation backlog: names/roles changed, open vs closed, forecasts turned
+into facts, negation removed, permissions changed, safe bilingual grammar,
+combined edits, and adversarial instructions embedded in source text. Record
+unsafe acceptance and safe rejection rates separately from automated tests.
+
+Snapshot: 36 new tests passed; full suite 193 passed, 1 deselected in 7.06 seconds
+on Python 3.13.5. No live calls; local formatting, validation and publication pending.
 
 ## Repeatable workflow
 
@@ -172,6 +209,7 @@ RUN_GEMINI_SMOKE=0 .venv/bin/python -m pytest -q -m 'not live'
 | G1 | Local: 66 passed, 1 deselected; Ruff and dependencies clean | c08fcb3 (pushed) | Semantic verification, ambiguous units and formatting, live evaluation |
 | G2 | Local: 120 passed, 1 deselected; Ruff and dependencies clean | Published before G3 (preceding remote tip a83d185) | Restricted syntax, no live evaluation; arithmetic/expense coverage limits |
 | G3 | Local: 140 passed, 1 deselected; Ruff and dependencies clean | 86d472e (pushed) | Semantic entailment, fast-mode prompt, live fact-extraction evaluation |
-| G4 | Snapshot: 157 passed, 1 deselected (17 new cases); local pending | Pending | Real-model contradiction accuracy, fast-mode prompt, semantic evidence validation |
+| G4 | Local: 157 passed, 1 deselected; Ruff and dependencies clean | Pending publication confirmation | Real-model contradiction accuracy, fast-mode prompt, semantic evidence validation |
+| G5 | Snapshot: 193 passed, 1 deselected (36 new cases); local pending | Pending | Lexical guard limitations, live semantic evaluation, fast-mode trade-off |
 
 No API keys, private documents, or production data belong in this roadmap.
