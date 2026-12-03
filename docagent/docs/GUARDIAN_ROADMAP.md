@@ -13,8 +13,8 @@ not a replacement for the team's common release and integration milestones.
 | Sprint | Priority | Deliverable | Definition of done | Status |
 | --- | --- | --- | --- | --- |
 | G1 — Numerical and evidence verification | P0 | Signed/ordered numeric checks, contextual edit validation, distinct contradiction citations | Safe edits remain available; unsafe examples rejected; both analysis modes tested; original unchanged | Done — local tests passed; pushed c08fcb3 |
-| G2 — Deterministic reasoning | P1 | Explicit arithmetic, signed amounts, unambiguous percentage changes, missing-field rules | Correct and incorrect bilingual fixtures; conservative abstention; both analysis modes under simulated outage | Patch tested; local application pending |
-| G3 — Analysis Agent | P1 | Grounded fact extraction with entities, dates, quantities, units, uncertainty | Synthetic evaluation with exact source citations, no invented claims | To do |
+| G2 — Deterministic reasoning | P1 | Explicit arithmetic, signed amounts, unambiguous percentage changes, missing-field rules | Correct and incorrect bilingual fixtures; conservative abstention; both analysis modes under simulated outage | Local tests and lint passed; publication pending confirmation |
+| G3 — Analysis Agent | P1 | Grounded fact extraction with entities, dates, quantities, units, uncertainty | Synthetic evaluation with exact source citations, unsupported explicit numerical claims withheld | Patch tested; local validation pending |
 | G4 — Coherence Agent | P0 | Detect conflicts about the same entity/event and distinguish missing or uncertain information | Positive/negative temporal and semantic fixtures; findings cite both claims | To do |
 | G5 — Semantic Verification Agent | P0 | Improve factual-preservation prompts and assess the verification path for unsafe edits | Advanced-mode regression tests, explicit uncertainty, separately measured live cases; coordinate fast-mode changes | To do |
 | G6 — Guardian workspace | P0 | Evidence highlighting, findings and agent activity UI | Actual frontend integration, accessible review, loading/partial/failure states | To do; coordinate frontend paths |
@@ -81,7 +81,35 @@ there is no exchange-rate conversion. Visitor rules cannot establish real-world 
 This is a bounded rules engine, not a general mathematical or semantic reasoner.
 
 Snapshot: 54 new tests passed; full suite 120 passed, 1 deselected on Python 3.13.5.
-No live calls. Local Ruff, full regression and Git publication remain pending.
+No live calls. Local validation confirmed: 120 passed, 1 deselected in 9.32 seconds; Ruff and dependency checks passed. The three G2 files were staged; Git publication was not yet confirmed in the supplied log.
+
+## G3 — Analysis Agent implementation
+
+Owned files: `backend/app/agents/guardian/analysis.py`,
+`backend/app/agents/guardian/verification.py`,
+`backend/tests/test_guardian_analysis.py`, and this roadmap.
+
+- Improve specialist instructions for atomic claims, entity/time/scope attribution,
+  forecasts, targets, observations, uncertainty, and negation; retain conflicting
+  claims separately. Require evidence including the qualifiers of each claim.
+- Retain the existing Fact and AIOutput schemas and provider interface. No new LLM
+  call, no API or database changes, no Copilot/shared-file changes.
+- Local fact filter rejects blank statements, invalid quotations/source identities,
+  and explicit numeric tokens or symbols absent from the fact's cited quotations.
+  Remove exact duplicate claims with the same evidence without losing distinct sources.
+- Test both modes with mocked outputs. Advanced mode validates extracted facts before
+  forwarding them to correction, coherence and summary. Fast mode uses the same
+  final local filter, but its consolidated prompt is unchanged and not improved here.
+
+Limits: lexical membership does not prove semantic entailment. It does not detect all
+misattributions, lost qualifiers, incorrect entity/number pairings, or a misleading
+partial quotation; it may reject harmless changes to numeric notation. The agent
+instructions encourage preservation but real-model adherence is unmeasured. Facts
+remain internal; no new fact-list endpoint or UI is introduced. A real evaluation
+with annotated examples is required before claiming improved extraction accuracy.
+
+Snapshot tests: 20 new cases passed, full offline suite 140 passed, 1 deselected
+in 6.32 seconds on Python 3.13.5. No live calls. Ruff and local tests pending.
 
 ## Repeatable workflow
 
@@ -106,6 +134,7 @@ RUN_GEMINI_SMOKE=0 .venv/bin/python -m pytest -q -m 'not live'
 | Sprint | Actual tests | Commit | Remaining issues |
 | --- | --- | --- | --- |
 | G1 | Local: 66 passed, 1 deselected; Ruff and dependencies clean | c08fcb3 (pushed) | Semantic verification, ambiguous units and formatting, live evaluation |
-| G2 | Snapshot: 120 passed, 1 deselected (54 new cases); local: pending | Pending | Restricted syntax, no live evaluation; arithmetic/expense coverage limits |
+| G2 | Local: 120 passed, 1 deselected; Ruff and dependencies clean | Staged; commit/push not confirmed | Restricted syntax, no live evaluation; arithmetic/expense coverage limits |
+| G3 | Snapshot: 140 passed, 1 deselected (20 new cases); local: pending | Pending | Semantic entailment, fast-mode prompt, live fact-extraction evaluation |
 
 No API keys, private documents, or production data belong in this roadmap.

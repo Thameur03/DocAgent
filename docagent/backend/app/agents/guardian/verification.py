@@ -99,9 +99,28 @@ class EvidenceVerifier:
             if key not in seen:
                 result.findings.append(finding)
                 seen.add(key)
-        result.facts = [f for f in output.facts if all(self.valid(e) for e in f.evidence)]
-        if len(result.facts) != len(output.facts):
-            rejected.append("unsupported_fact_evidence")
+        # Facts are internal inputs to downstream agents. Exact quotation checks
+        # establish provenance, not entailment. Also reject explicit numeric tokens
+        # that are absent from the cited text, rather than pass invented values on.
+        result.facts = []
+        seen_facts = set()
+        for fact in output.facts:
+            if not fact.statement.strip() or not all(self.valid(e) for e in fact.evidence):
+                rejected.append("unsupported_fact_evidence")
+                continue
+            cited_tokens = {token for e in fact.evidence for token in numeric_signature(e.quote)}
+            if not set(numeric_signature(fact.statement)).issubset(cited_tokens):
+                rejected.append("unsupported_fact_numeric_claim")
+                continue
+            key = (
+                fact.statement.strip(),
+                frozenset(
+                    (e.reference_document_id, e.paragraph_id, e.quote) for e in fact.evidence
+                ),
+            )
+            if key not in seen_facts:
+                result.facts.append(fact)
+                seen_facts.add(key)
         summary = output.summary
         if summary.overview or summary.key_points or summary.unresolved_issues or summary.citations:
             if not summary.citations or not all(self.valid(e) for e in summary.citations):
