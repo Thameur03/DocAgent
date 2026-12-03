@@ -1,0 +1,234 @@
+{
+  "timestamp": "2026-12-03T20:48:46.057348+00:00",
+  "model": "gemini-4-hydrogen",
+  "thinking_level": "low",
+  "mode": "fast",
+  "http_status": 200,
+  "latency_seconds": 16.222,
+  "fixture": "Le musée Horizon a ouvert en janvier 2024.\nLes visiteurs est satisfaits de leur visite.\nLe musée Horizon a ouvert en mars 2024.\nEn 2024, le musée a accueilli 15000 visiteurs.\nEn 2025, la fréquentation a augmenté de 20 %, soit 17000 visiteurs.\nLe responsable du musée est :\nLes dépenses comprennent 3000 euros de matériel et 2000 euros de transport.\nLe total des dépenses est de 4000 euros.",
+  "response": {
+    "analysis_id": "analysis-c0d53db9a331428082ab0a81b2605a65",
+    "document_id": "doc-fbd1a17581a24eb397a250a9af931532",
+    "source_version": 1,
+    "status": "completed",
+    "suggestions": [
+      {
+        "paragraph_id": "p2",
+        "original_text": "Les visiteurs est satisfaits",
+        "replacement_text": "Les visiteurs sont satisfaits",
+        "reason": "Accord du verbe être avec le sujet pluriel « Les visiteurs ».",
+        "category": "grammar",
+        "id": "s-30bae775ca894743ae9283e3b5f533cc",
+        "status": "pending",
+        "source_version": 1
+      }
+    ],
+    "findings": [
+      {
+        "category": "numerical",
+        "severity": "medium",
+        "title": "Inconsistent percentage change",
+        "explanation": "Applying 20% to 15000 gives 18000.0, not 17000.",
+        "evidence": [
+          {
+            "paragraph_id": "p4",
+            "quote": "En 2024, le musée a accueilli 15000 visiteurs.",
+            "reference_document_id": null
+          },
+          {
+            "paragraph_id": "p5",
+            "quote": "En 2025, la fréquentation a augmenté de 20 %, soit 17000 visiteurs.",
+            "reference_document_id": null
+          }
+        ],
+        "suggested_question": "Please confirm the intended values or missing information.",
+        "id": "f-3072d5391a994677a1c95fa1d869e98f",
+        "status": "open"
+      },
+      {
+        "category": "missing_information",
+        "severity": "medium",
+        "title": "Missing information",
+        "explanation": "A required field or explicit placeholder is incomplete.",
+        "evidence": [
+          {
+            "paragraph_id": "p6",
+            "quote": "Le responsable du musée est :",
+            "reference_document_id": null
+          }
+        ],
+        "suggested_question": "Please confirm the intended values or missing information.",
+        "id": "f-be384d649fe540e8bc254f544b86e425",
+        "status": "open"
+      },
+      {
+        "category": "numerical",
+        "severity": "medium",
+        "title": "Inconsistent expense total",
+        "explanation": "The listed amounts sum to 5000, but the stated total is 4000.",
+        "evidence": [
+          {
+            "paragraph_id": "p7",
+            "quote": "Les dépenses comprennent 3000 euros de matériel et 2000 euros de transport.",
+            "reference_document_id": null
+          },
+          {
+            "paragraph_id": "p8",
+            "quote": "Le total des dépenses est de 4000 euros.",
+            "reference_document_id": null
+          }
+        ],
+        "suggested_question": "Please confirm the intended values or missing information.",
+        "id": "f-bf4b2ad0a9a44f348d511f73af07d180",
+        "status": "open"
+      },
+      {
+        "category": "contradiction",
+        "severity": "high",
+        "title": "Contradiction sur la date d'ouverture du musée",
+        "explanation": "Le paragraphe p1 indique une ouverture en janvier 2024, tandis que le paragraphe p3 indique une ouverture en mars 2024.",
+        "evidence": [
+          {
+            "paragraph_id": "p1",
+            "quote": "Le musée Horizon a ouvert en janvier 2024.",
+            "reference_document_id": null
+          },
+          {
+            "paragraph_id": "p3",
+            "quote": "Le musée Horizon a ouvert en mars 2024.",
+            "reference_document_id": null
+          }
+        ],
+        "suggested_question": "Quelle est la date exacte d'ouverture du musée Horizon : janvier 2024 ou mars 2024 ?",
+        "id": "f-9f97a047ee104763b804f532c80f1213",
+        "status": "open"
+      }
+    ],
+    "summary": {
+      "overview": "Le document présente des informations sur le musée Horizon, notamment son ouverture en 2024, sa fréquentation en 2024 et 2025, ses dépenses et son responsable, mais contient plusieurs incohérences et une information manquante.",
+      "key_points": [
+        "Le musée Horizon a ouvert en 2024 (janvier selon p1, mars selon p3).",
+        "Le musée a accueilli 15000 visiteurs en 2024.",
+        "Les dépenses détaillées s'élèvent à 3000 euros de matériel et 2000 euros de transport."
+      ],
+      "unresolved_issues": [
+        "Contradiction entre janvier 2024 et mars 2024 pour la date d'ouverture.",
+        "Incohérence entre une hausse de 20 % et le chiffre de 17000 visiteurs en 2025.",
+        "Nom du responsable du musée manquant.",
+        "Incohérence entre la somme des dépenses (5000 euros) et le total annoncé (4000 euros)."
+      ],
+      "citations": [
+        {
+          "paragraph_id": "p1",
+          "quote": "Le musée Horizon a ouvert en janvier 2024.",
+          "reference_document_id": null
+        },
+        {
+          "paragraph_id": "p3",
+          "quote": "Le musée Horizon a ouvert en mars 2024.",
+          "reference_document_id": null
+        },
+        {
+          "paragraph_id": "p4",
+          "quote": "En 2024, le musée a accueilli 15000 visiteurs.",
+          "reference_document_id": null
+        },
+        {
+          "paragraph_id": "p7",
+          "quote": "Les dépenses comprennent 3000 euros de matériel et 2000 euros de transport.",
+          "reference_document_id": null
+        }
+      ]
+    },
+    "agent_runs": [
+      {
+        "agent": "research",
+        "status": "completed",
+        "duration_ms": 3,
+        "error_code": null,
+        "details": "Retrieved 0 local reference passages",
+        "usage": {}
+      },
+      {
+        "agent": "consolidated_analysis",
+        "status": "completed",
+        "duration_ms": 16157,
+        "error_code": null,
+        "details": null,
+        "usage": {
+          "promptTokenCount": 2063,
+          "candidatesTokenCount": 1327,
+          "totalTokenCount": 4757,
+          "thoughtsTokenCount": 1367
+        }
+      },
+      {
+        "agent": "deterministic_checks",
+        "status": "completed",
+        "duration_ms": 4,
+        "error_code": null,
+        "details": "Found 3 issues using Python rules",
+        "usage": {}
+      },
+      {
+        "agent": "evidence_verification",
+        "status": "completed",
+        "duration_ms": 0,
+        "error_code": null,
+        "details": "Exact source anchors and quotations validated",
+        "usage": {}
+      }
+    ]
+  },
+  "original_unchanged": true,
+  "timeout_seconds": 180,
+  "evaluation": {
+    "scope": "Manual issue-level review of this single synthetic fixture; combined deterministic Python and Gemini pipeline, not a broad model benchmark.",
+    "true_positives": 5,
+    "false_positives": 0,
+    "false_negatives": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "reviewed_issues": [
+      {
+        "issue": "Subject-verb agreement",
+        "paragraph_ids": [
+          "p2"
+        ],
+        "observed": "est -> sont"
+      },
+      {
+        "issue": "Conflicting opening dates",
+        "paragraph_ids": [
+          "p1",
+          "p3"
+        ],
+        "observed": "January versus March 2024"
+      },
+      {
+        "issue": "Incorrect percentage growth",
+        "paragraph_ids": [
+          "p4",
+          "p5"
+        ],
+        "observed": "15000 * 1.20 = 18000, not 17000"
+      },
+      {
+        "issue": "Missing manager",
+        "paragraph_ids": [
+          "p6"
+        ],
+        "observed": "Empty manager field"
+      },
+      {
+        "issue": "Incorrect expense total",
+        "paragraph_ids": [
+          "p7",
+          "p8"
+        ],
+        "observed": "3000 + 2000 = 5000, not 4000"
+      }
+    ]
+  }
+}
