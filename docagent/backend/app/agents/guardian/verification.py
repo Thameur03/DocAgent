@@ -3,9 +3,32 @@ from collections import Counter
 
 from app.models.schemas import AIOutput, Evidence, Summary
 
+# Keep signs, order, separators and explicit percentage/currency symbols.
+# Do not guess whether a comma or dot is decimal or thousands punctuation.
+_NUMERIC = re.compile(r"(?:[+\-−][ \t\u00a0\u202f]*)?\d+(?:[.,]\d+|[ \u00a0\u202f]\d{3}(?!\d))*")
+_NUMERIC_OR_SYMBOL = re.compile(_NUMERIC.pattern + r"|[%‰€$£¥]")
+
+
+def _normalize_token(token):
+    token = token.replace("−", "-").replace("\u00a0", " ").replace("\u202f", " ")
+    if token.startswith(("+", "-")):
+        return token[0] + token[1:].lstrip(" \t")
+    return token
+
 
 def numbers(text):
-    return Counter(re.findall(r"\d+(?:[.,]\d+)?", text))
+    """Legacy numeric multiset helper; validation also checks order and context."""
+    return Counter(_normalize_token(m.group()) for m in _NUMERIC.finditer(text))
+
+
+def numeric_signature(text):
+    """Conservative ordered signature, not a proof of semantic equivalence."""
+    return tuple(_normalize_token(m.group()) for m in _NUMERIC_OR_SYMBOL.finditer(text))
+
+
+def _has_distinct_claim_evidence(evidence):
+    # Two exact citations are a minimum, not proof of a contradiction.
+    return len({(e.reference_document_id, e.paragraph_id, e.quote) for e in evidence}) >= 2
 
 
 class EvidenceVerifier:
@@ -30,14 +53,21 @@ class EvidenceVerifier:
             if target and item.paragraph_id != target:
                 rejected.append("out_of_scope_edit")
                 continue
-            if source.count(item.original_text) != 1 or item.original_text == item.replacement_text:
+            start = source.find(item.original_text)
+            if (
+                start < 0
+                or source.find(item.original_text, start + 1) >= 0
+                or item.original_text == item.replacement_text
+            ):
                 rejected.append("invalid_or_ambiguous_anchor")
                 continue
-            if numbers(item.original_text) != numbers(item.replacement_text):
+            end = start + len(item.original_text)
+            # Inspect the entire resulting paragraph. An edit can add/remove a sign
+            # or join numeric tokens at the boundary of the selected substring.
+            proposed = source[:start] + item.replacement_text + source[end:]
+            if numeric_signature(source) != numeric_signature(proposed):
                 rejected.append("changed_numeric_facts")
                 continue
-            start = source.index(item.original_text)
-            end = start + len(item.original_text)
             if any(
                 start < old_end and old_start < end
                 for old_start, old_end in spans.get(item.paragraph_id, [])
@@ -51,6 +81,11 @@ class EvidenceVerifier:
         for finding in output.findings:
             if not all(self.valid(e) for e in finding.evidence):
                 rejected.append("unsupported_finding_evidence")
+                continue
+            if finding.category == "contradiction" and not _has_distinct_claim_evidence(
+                finding.evidence
+            ):
+                rejected.append("insufficient_contradiction_evidence")
                 continue
             key = (
                 finding.category,
