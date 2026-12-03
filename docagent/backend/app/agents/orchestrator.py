@@ -4,18 +4,16 @@ from contextlib import asynccontextmanager
 
 from starlette.concurrency import run_in_threadpool
 
-from app.agents.deterministic import check_document
-from app.agents.specialists import (
-    AnalysisAgent,
-    CoherenceAgent,
-    ConsolidatedAgent,
-    CorrectionAgent,
-    InteractionAgent,
-    ResearchAgent,
-    SummaryAgent,
-    VerificationAgent,
-)
-from app.agents.verification import EvidenceVerifier
+from app.agents.copilot.correction import CorrectionAgent
+from app.agents.copilot.interaction import InteractionAgent
+from app.agents.copilot.research import ResearchAgent
+from app.agents.copilot.summary import SummaryAgent
+from app.agents.guardian.analysis import AnalysisAgent
+from app.agents.guardian.coherence import CoherenceAgent
+from app.agents.guardian.deterministic import check_document
+from app.agents.guardian.semantic import VerificationAgent
+from app.agents.guardian.verification import EvidenceVerifier
+from app.agents.shared.consolidated import ConsolidatedAgent
 from app.core.database import uid
 from app.core.errors import AppError, ProviderError
 from app.models.schemas import AgentRun, AIOutput, Analysis, Finding, Suggestion

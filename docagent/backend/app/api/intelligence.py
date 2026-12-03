@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Request
 from starlette.concurrency import run_in_threadpool
 
-from app.agents.specialists import InteractionRouter
+from app.agents.copilot.interaction import InteractionRouter
 from app.api.routes import Owner
 from app.core.errors import AppError
 from app.models.schemas import (

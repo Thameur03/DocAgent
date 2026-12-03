@@ -7,3 +7,6 @@ data/
 *.sqlite3-shm
 .ruff_cache/
 *.egg-info/
+.coverage
+.coverage.*
+htmlcov/
