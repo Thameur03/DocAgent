@@ -12,8 +12,8 @@ not a replacement for the team's common release and integration milestones.
 
 | Sprint | Priority | Deliverable | Definition of done | Status |
 | --- | --- | --- | --- | --- |
-| G1 — Numerical and evidence verification | P0 | Signed/ordered numeric checks, contextual edit validation, distinct contradiction citations | Safe edits remain available; unsafe examples rejected; both analysis modes tested; original unchanged | Patch validated on uploaded snapshot; local application and commit pending |
-| G2 — Deterministic reasoning | P1 | Explicit arithmetic, signed amounts, unambiguous percentage changes, missing-field rules | Correct and incorrect bilingual fixtures; no unsupported inference | To do |
+| G1 — Numerical and evidence verification | P0 | Signed/ordered numeric checks, contextual edit validation, distinct contradiction citations | Safe edits remain available; unsafe examples rejected; both analysis modes tested; original unchanged | Done — local tests passed; pushed c08fcb3 |
+| G2 — Deterministic reasoning | P1 | Explicit arithmetic, signed amounts, unambiguous percentage changes, missing-field rules | Correct and incorrect bilingual fixtures; conservative abstention; both analysis modes under simulated outage | Patch tested; local application pending |
 | G3 — Analysis Agent | P1 | Grounded fact extraction with entities, dates, quantities, units, uncertainty | Synthetic evaluation with exact source citations, no invented claims | To do |
 | G4 — Coherence Agent | P0 | Detect conflicts about the same entity/event and distinguish missing or uncertain information | Positive/negative temporal and semantic fixtures; findings cite both claims | To do |
 | G5 — Semantic Verification Agent | P0 | Improve factual-preservation prompts and assess the verification path for unsafe edits | Advanced-mode regression tests, explicit uncertainty, separately measured live cases; coordinate fast-mode changes | To do |
@@ -53,6 +53,36 @@ Prepared-patch verification: 66 offline tests passed, 1 optional live test desel
 refactored snapshot with Python 3.13.5; local project uses Python 3.12.3. Ruff is not
 available in the patch-test environment; run the repository's Ruff commands locally.
 
+## G2 — Deterministic reasoning implementation
+
+Owned files: `backend/app/agents/guardian/deterministic.py`,
+`backend/tests/test_guardian_reasoning.py`, and this roadmap.
+
+- Exact rational arithmetic (no binary floating-point errors) for explicit binary
+  equations, including Unicode signs, decimal commas and space-grouped digits.
+  Division by zero is reported. Decimal division allows rounding to the shown precision.
+- Signed expense amounts with EUR/euro/€ and same-denomination USD or dollar symbols;
+  only adjacent explicit item lists and matching totals are checked. Mixed currencies,
+  ambiguous notation, qualifiers and unrelated numeric content are skipped.
+- Visitor percentage increases/decreases with explicit counts; skip unrelated or
+  ambiguous statements. Whole-person rounding is allowed.
+- Exact named empty fields and standalone/field-level placeholders, rather than
+  detecting arbitrary occurrences of TODO in explanatory prose.
+- Exact source citations; skip paragraphs exceeding the evidence limit and cap
+  deterministic findings at 100. No automatic document edits, no extra model calls.
+- Mock-provider outage API tests verify that both modes return partial results and
+  preserve the original document.
+
+Trade-offs: checks deliberately abstain on arbitrary prose equations, chained or
+unit-bearing expressions, ambiguous punctuation, complex expense lists, and implicit
+percentage relationships. Expense findings report a difference in listed amounts and
+ask the human to confirm completeness. Dollar signs do not identify a national currency;
+there is no exchange-rate conversion. Visitor rules cannot establish real-world truth.
+This is a bounded rules engine, not a general mathematical or semantic reasoner.
+
+Snapshot: 54 new tests passed; full suite 120 passed, 1 deselected on Python 3.13.5.
+No live calls. Local Ruff, full regression and Git publication remain pending.
+
 ## Repeatable workflow
 
 1. Check the current branch and preserve any existing work.
@@ -75,6 +105,7 @@ RUN_GEMINI_SMOKE=0 .venv/bin/python -m pytest -q -m 'not live'
 
 | Sprint | Actual tests | Commit | Remaining issues |
 | --- | --- | --- | --- |
-| G1 | Snapshot: 66 passed, 1 deselected; local: pending | Pending | Semantic verification, ambiguous units and formatting, live evaluation |
+| G1 | Local: 66 passed, 1 deselected; Ruff and dependencies clean | c08fcb3 (pushed) | Semantic verification, ambiguous units and formatting, live evaluation |
+| G2 | Snapshot: 120 passed, 1 deselected (54 new cases); local: pending | Pending | Restricted syntax, no live evaluation; arithmetic/expense coverage limits |
 
 No API keys, private documents, or production data belong in this roadmap.
