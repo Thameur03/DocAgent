@@ -1,0 +1,61 @@
+[
+  {
+    "model": "gemini-4-argon",
+    "status": "failed",
+    "http_code": 404
+  },
+  {
+    "model": "gemini-4-carbon",
+    "status": "failed",
+    "http_code": 429
+  },
+  {
+    "model": "gemini-4-hydrogen",
+    "status": "success",
+    "latency_seconds": 16.01,
+    "response": {
+      "corrections": [
+        "P2 : Erreur d'accord grammatical, 'satisfait' doit s'accorder au pluriel avec 'Les visiteurs' ('satisfaits').",
+        "P1, P3, P4, P6 : Absence d'accent aigu sur 'musee' ('musée').",
+        "P5 : Absence d'accents aigus sur 'frequentation' ('fréquentation') et 'augmente' ('augmenté').",
+        "P7 : Absence d'accents sur 'depenses' ('dépenses') et 'materiel' ('matériel').",
+        "P8 : Absence d'accent aigu sur 'depenses' ('dépenses')."
+      ],
+      "contradictions": [
+        "P1 et P3 : Contradiction sur la date d'ouverture du musée Horizon, annoncée en janvier 2024 en P1 et en mars 2024 en P3."
+      ],
+      "numerical_anomalies": [
+        "P4 et P5 : Une hausse de 20 % par rapport aux 15 000 visiteurs de 2024 (P4) équivaut à 18 000 visiteurs, et non à 17 000 visiteurs comme indiqué en P5.",
+        "P7 et P8 : L'addition de 3 000 euros de matériel et de 2 000 euros de transport (P7) totalise 5 000 euros, et non 4 000 euros comme indiqué en P8."
+      ],
+      "missing_information": [
+        "P6 : Le nom ou la désignation du responsable du musée est manquant après les deux-points."
+      ],
+      "summary": "L'audit du document met en évidence une faute d'accord grammatical (P2), plusieurs oublis d'accents (P1, P3 à P8), une contradiction sur la date d'ouverture du musée (P1 et P3), deux incohérences de calcul concernant l'évolution de la fréquentation (P4 et P5) et le total des dépenses (P7 et P8), ainsi qu'une information manquante relative au responsable du musée (P6)."
+    },
+    "usage": {
+      "promptTokenCount": 572,
+      "candidatesTokenCount": 519,
+      "totalTokenCount": 2619,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 572
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 519
+        }
+      ],
+      "thoughtsTokenCount": 1528,
+      "serviceTier": "standard"
+    }
+  },
+  {
+    "model": "gemini-3.8-flash",
+    "status": "failed",
+    "http_code": 503
+  }
+]

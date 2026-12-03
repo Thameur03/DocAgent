@@ -1,0 +1,12 @@
+data/
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+.ruff_cache/
+*.egg-info/
+.coverage
+.coverage.*
+htmlcov/

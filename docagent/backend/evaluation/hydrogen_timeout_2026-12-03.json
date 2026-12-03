@@ -1,0 +1,118 @@
+{
+  "timestamp": "2026-12-03T20:48:01.392336+00:00",
+  "model": "gemini-4-hydrogen",
+  "thinking_level": "low",
+  "mode": "fast",
+  "http_status": 200,
+  "latency_seconds": 90.151,
+  "fixture": "Le musée Horizon a ouvert en janvier 2024.\nLes visiteurs est satisfaits de leur visite.\nLe musée Horizon a ouvert en mars 2024.\nEn 2024, le musée a accueilli 15000 visiteurs.\nEn 2025, la fréquentation a augmenté de 20 %, soit 17000 visiteurs.\nLe responsable du musée est :\nLes dépenses comprennent 3000 euros de matériel et 2000 euros de transport.\nLe total des dépenses est de 4000 euros.",
+  "response": {
+    "analysis_id": "analysis-1f90df7824014870847ccb25f9fa6914",
+    "document_id": "doc-3086d39fdf6b42b5981c51a669e450e0",
+    "source_version": 1,
+    "status": "partial",
+    "suggestions": [],
+    "findings": [
+      {
+        "category": "numerical",
+        "severity": "medium",
+        "title": "Inconsistent percentage change",
+        "explanation": "Applying 20% to 15000 gives 18000.0, not 17000.",
+        "evidence": [
+          {
+            "paragraph_id": "p4",
+            "quote": "En 2024, le musée a accueilli 15000 visiteurs.",
+            "reference_document_id": null
+          },
+          {
+            "paragraph_id": "p5",
+            "quote": "En 2025, la fréquentation a augmenté de 20 %, soit 17000 visiteurs.",
+            "reference_document_id": null
+          }
+        ],
+        "suggested_question": "Please confirm the intended values or missing information.",
+        "id": "f-dbfa52a45e594ed5a59c49898c5bbad9",
+        "status": "open"
+      },
+      {
+        "category": "missing_information",
+        "severity": "medium",
+        "title": "Missing information",
+        "explanation": "A required field or explicit placeholder is incomplete.",
+        "evidence": [
+          {
+            "paragraph_id": "p6",
+            "quote": "Le responsable du musée est :",
+            "reference_document_id": null
+          }
+        ],
+        "suggested_question": "Please confirm the intended values or missing information.",
+        "id": "f-861dd661f1644b67bd10ff55fefd3333",
+        "status": "open"
+      },
+      {
+        "category": "numerical",
+        "severity": "medium",
+        "title": "Inconsistent expense total",
+        "explanation": "The listed amounts sum to 5000, but the stated total is 4000.",
+        "evidence": [
+          {
+            "paragraph_id": "p7",
+            "quote": "Les dépenses comprennent 3000 euros de matériel et 2000 euros de transport.",
+            "reference_document_id": null
+          },
+          {
+            "paragraph_id": "p8",
+            "quote": "Le total des dépenses est de 4000 euros.",
+            "reference_document_id": null
+          }
+        ],
+        "suggested_question": "Please confirm the intended values or missing information.",
+        "id": "f-0c4a5dc664d744438b81b31619cbfa6b",
+        "status": "open"
+      }
+    ],
+    "summary": {
+      "overview": "",
+      "key_points": [],
+      "unresolved_issues": [],
+      "citations": []
+    },
+    "agent_runs": [
+      {
+        "agent": "research",
+        "status": "completed",
+        "duration_ms": 3,
+        "error_code": null,
+        "details": "Retrieved 0 local reference passages",
+        "usage": {}
+      },
+      {
+        "agent": "consolidated_analysis",
+        "status": "failed",
+        "duration_ms": 90089,
+        "error_code": "provider_timeout",
+        "details": "Gemini request timed out",
+        "usage": {}
+      },
+      {
+        "agent": "deterministic_checks",
+        "status": "completed",
+        "duration_ms": 5,
+        "error_code": null,
+        "details": "Found 3 issues using Python rules",
+        "usage": {}
+      },
+      {
+        "agent": "evidence_verification",
+        "status": "completed",
+        "duration_ms": 0,
+        "error_code": null,
+        "details": "Exact source anchors and quotations validated",
+        "usage": {}
+      }
+    ]
+  },
+  "original_unchanged": true,
+  "timeout_seconds": 90
+}
