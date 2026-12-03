@@ -13,9 +13,9 @@ not a replacement for the team's common release and integration milestones.
 | Sprint | Priority | Deliverable | Definition of done | Status |
 | --- | --- | --- | --- | --- |
 | G1 — Numerical and evidence verification | P0 | Signed/ordered numeric checks, contextual edit validation, distinct contradiction citations | Safe edits remain available; unsafe examples rejected; both analysis modes tested; original unchanged | Done — local tests passed; pushed c08fcb3 |
-| G2 — Deterministic reasoning | P1 | Explicit arithmetic, signed amounts, unambiguous percentage changes, missing-field rules | Correct and incorrect bilingual fixtures; conservative abstention; both analysis modes under simulated outage | Local tests and lint passed; publication pending confirmation |
-| G3 — Analysis Agent | P1 | Grounded fact extraction with entities, dates, quantities, units, uncertainty | Synthetic evaluation with exact source citations, unsupported explicit numerical claims withheld | Patch tested; local validation pending |
-| G4 — Coherence Agent | P0 | Detect conflicts about the same entity/event and distinguish missing or uncertain information | Positive/negative temporal and semantic fixtures; findings cite both claims | To do |
+| G2 — Deterministic reasoning | P1 | Explicit arithmetic, signed amounts, unambiguous percentage changes, missing-field rules | Correct and incorrect bilingual fixtures; conservative abstention; both analysis modes under simulated outage | Done — local tests and lint passed; present in published Guardian history |
+| G3 — Analysis Agent | P1 | Grounded fact extraction with entities, dates, quantities, units, uncertainty | Synthetic evaluation with exact source citations, unsupported explicit numerical claims withheld | Done — local tests passed; pushed 86d472e |
+| G4 — Coherence Agent | P0 | Detect conflicts about the same entity/event and distinguish missing or uncertain information | Prompt contract and citation regressions; live positive/negative semantic evaluation pending | Patch tested; local validation pending |
 | G5 — Semantic Verification Agent | P0 | Improve factual-preservation prompts and assess the verification path for unsafe edits | Advanced-mode regression tests, explicit uncertainty, separately measured live cases; coordinate fast-mode changes | To do |
 | G6 — Guardian workspace | P0 | Evidence highlighting, findings and agent activity UI | Actual frontend integration, accessible review, loading/partial/failure states | To do; coordinate frontend paths |
 | G7 — Integration and delivery | P0 | End-to-end tests, secure deployment, national-project integration and evaluation | Online demo, correct approval/export workflow, real measurements and documented limits | To do |
@@ -81,7 +81,7 @@ there is no exchange-rate conversion. Visitor rules cannot establish real-world 
 This is a bounded rules engine, not a general mathematical or semantic reasoner.
 
 Snapshot: 54 new tests passed; full suite 120 passed, 1 deselected on Python 3.13.5.
-No live calls. Local validation confirmed: 120 passed, 1 deselected in 9.32 seconds; Ruff and dependency checks passed. The three G2 files were staged; Git publication was not yet confirmed in the supplied log.
+No live calls. Local validation confirmed: 120 passed, 1 deselected in 9.32 seconds; Ruff and dependency checks passed. The subsequent G3 patch applied cleanly and was pushed from a clean Guardian branch; G2 is treated as published in the preceding history. The remote tip before G3 was a83d185; its individual commit message has not been inspected.
 
 ## G3 — Analysis Agent implementation
 
@@ -109,7 +109,43 @@ remain internal; no new fact-list endpoint or UI is introduced. A real evaluatio
 with annotated examples is required before claiming improved extraction accuracy.
 
 Snapshot tests: 20 new cases passed, full offline suite 140 passed, 1 deselected
-in 6.32 seconds on Python 3.13.5. No live calls. Ruff and local tests pending.
+in 6.32 seconds on Python 3.13.5. No live calls. Local validation: 140 passed, 1 deselected in 10.68 seconds; Ruff, formatting (46 files), and dependencies passed. Pushed as 86d472e.
+
+## G4 — Coherence Agent implementation
+
+Owned files: `backend/app/agents/guardian/coherence.py`,
+`backend/app/agents/guardian/verification.py`,
+`backend/tests/test_guardian_coherence.py`, and this roadmap.
+
+- Improve specialist instructions to compare matching entities, metrics, time periods,
+  groups, conditions, units and scope. Distinguish forecasts, targets, estimates,
+  historical revisions, attribution, negation and actual observations.
+- Ask for neutral clarification rather than choosing a true claim. Separate temporal,
+  numerical and missing-information findings from contradictions; abstain when scope
+  is uncertain. Treat derived facts as hints, not independent evidence.
+- Require two different exact quotations for a contradiction. Normalize whitespace
+  only when comparing quotations for duplication. For citations from the same paragraph,
+  require a possible pair of disjoint source spans. Keep the existing rejection code
+  `insufficient_contradiction_evidence` and support valid cross-reference evidence.
+- Test the prompt contract and evidence filter, including both analysis modes and
+  downstream summary input in Advanced mode. No new model calls or shared file changes.
+
+Limits: distinct source spans are necessary evidence, not proof of contradiction.
+The filter can still accept misleading excerpts, different scopes or unrelated claims;
+identical quotations can sometimes need surrounding context to establish a genuine
+conflict. The gate applies only to category `contradiction`, not every temporal or
+numerical finding. Fast mode shares the local gate but does not use the new specialist
+prompt. Semantic adherence, precision and recall require real model evaluation.
+
+Live evaluation backlog (French and English variants): same entity/event with conflicting
+opening dates; different entities; same metric in different periods; forecast vs actual;
+free admission vs paid under identical conditions; different age groups; explicit revised
+figures; impossible explicit chronology; ambiguous scope. Record expected categories,
+actual outcomes, exact citation validity, false positives and misses. Do not treat prompt
+contract or mocked-response tests as measured model accuracy.
+
+Snapshot: 17 new tests passed; full suite 157 passed, 1 deselected in 6.38 seconds
+on Python 3.13.5. No live calls; local Ruff, tests and Git publication pending.
 
 ## Repeatable workflow
 
@@ -134,7 +170,8 @@ RUN_GEMINI_SMOKE=0 .venv/bin/python -m pytest -q -m 'not live'
 | Sprint | Actual tests | Commit | Remaining issues |
 | --- | --- | --- | --- |
 | G1 | Local: 66 passed, 1 deselected; Ruff and dependencies clean | c08fcb3 (pushed) | Semantic verification, ambiguous units and formatting, live evaluation |
-| G2 | Local: 120 passed, 1 deselected; Ruff and dependencies clean | Staged; commit/push not confirmed | Restricted syntax, no live evaluation; arithmetic/expense coverage limits |
-| G3 | Snapshot: 140 passed, 1 deselected (20 new cases); local: pending | Pending | Semantic entailment, fast-mode prompt, live fact-extraction evaluation |
+| G2 | Local: 120 passed, 1 deselected; Ruff and dependencies clean | Published before G3 (preceding remote tip a83d185) | Restricted syntax, no live evaluation; arithmetic/expense coverage limits |
+| G3 | Local: 140 passed, 1 deselected; Ruff and dependencies clean | 86d472e (pushed) | Semantic entailment, fast-mode prompt, live fact-extraction evaluation |
+| G4 | Snapshot: 157 passed, 1 deselected (17 new cases); local pending | Pending | Real-model contradiction accuracy, fast-mode prompt, semantic evidence validation |
 
 No API keys, private documents, or production data belong in this roadmap.

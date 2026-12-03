@@ -26,9 +26,28 @@ def numeric_signature(text):
     return tuple(_normalize_token(m.group()) for m in _NUMERIC_OR_SYMBOL.finditer(text))
 
 
-def _has_distinct_claim_evidence(evidence):
-    # Two exact citations are a minimum, not proof of a contradiction.
-    return len({(e.reference_document_id, e.paragraph_id, e.quote) for e in evidence}) >= 2
+def _has_distinct_claim_evidence(evidence, sources):
+    """Require two different quotations with independent source spans.
+
+    This checks provenance, not whether the quoted claims actually conflict.
+    For a shared paragraph, first/last occurrences suffice to test whether any
+    pair of non-overlapping spans exists, without enumerating all matches.
+    """
+    for i, first in enumerate(evidence):
+        first_key = (first.reference_document_id, first.paragraph_id)
+        first_text = " ".join(first.quote.split())
+        for second in evidence[i + 1 :]:
+            if first_text == " ".join(second.quote.split()):
+                continue
+            second_key = (second.reference_document_id, second.paragraph_id)
+            if first_key != second_key:
+                return True
+            source = sources[first_key]
+            if source.find(first.quote) + len(first.quote) <= source.rfind(
+                second.quote
+            ) or source.find(second.quote) + len(second.quote) <= source.rfind(first.quote):
+                return True
+    return False
 
 
 class EvidenceVerifier:
@@ -83,7 +102,7 @@ class EvidenceVerifier:
                 rejected.append("unsupported_finding_evidence")
                 continue
             if finding.category == "contradiction" and not _has_distinct_claim_evidence(
-                finding.evidence
+                finding.evidence, self.sources
             ):
                 rejected.append("insufficient_contradiction_evidence")
                 continue
