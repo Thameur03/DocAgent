@@ -98,6 +98,9 @@ def _has_distinct_claim_evidence(evidence, sources):
 class EvidenceVerifier:
     def __init__(self, document, references):
         self.calculations = check_document(document)
+        self.proven_numerical = {
+            f.model_dump_json() for f in self.calculations if f.category == "numerical"
+        }
         self.paragraphs = {p.id: p.text for p in document.paragraphs}
         self.sources = {(None, p.id): p.text for p in document.paragraphs}
         self.sources.update(
@@ -188,6 +191,15 @@ class EvidenceVerifier:
         for finding in output.findings:
             if not all(self.valid(e) for e in finding.evidence):
                 rejected.append("unsupported_finding_evidence")
+                continue
+            # A model verdict cannot certify arithmetic. Only the exact, locally
+            # produced finding is authoritative, including its explanation and question.
+            # This also prevents a true discrepancy from laundering an invented value.
+            if (
+                finding.category == "numerical"
+                and finding.model_dump_json() not in self.proven_numerical
+            ):
+                rejected.append("numerical_claim_not_independently_verified")
                 continue
             if finding.category == "contradiction" and not _has_distinct_claim_evidence(
                 finding.evidence, self.sources

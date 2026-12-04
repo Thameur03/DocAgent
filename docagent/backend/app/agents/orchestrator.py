@@ -11,7 +11,6 @@ from app.agents.copilot.summary import SummaryAgent
 from app.agents.guardian.analysis import AnalysisAgent
 from app.agents.guardian.batch_review import BatchSemanticReviewer, ReviewBatch
 from app.agents.guardian.coherence import CoherenceAgent
-from app.agents.guardian.deterministic import check_document
 from app.agents.guardian.semantic import VerificationAgent
 from app.agents.guardian.verification import EvidenceVerifier
 from app.agents.shared.consolidated import ConsolidatedAgent
@@ -218,7 +217,14 @@ class Orchestrator:
                                 )
                 summarized = await invoke(
                     SummaryAgent(self.provider),
-                    {**payload, "findings": [f.model_dump() for f in safe.findings]},
+                    {
+                        **payload,
+                        "findings": [
+                            f.model_dump()
+                            for f in verifier.calculations
+                            + [f for f in safe.findings if f not in verifier.calculations]
+                        ],
+                    },
                 )
                 if summarized is not None:
                     output.summary = summarized.summary
@@ -244,7 +250,7 @@ class Orchestrator:
         started = time.monotonic()
         deterministic = []
         if task == "analysis":
-            deterministic = check_document(document)
+            deterministic = verifier.calculations
             output.findings = deterministic + output.findings
             runs.append(
                 AgentRun(

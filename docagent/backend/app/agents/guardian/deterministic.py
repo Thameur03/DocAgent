@@ -3,6 +3,7 @@ import re
 from decimal import Decimal
 from fractions import Fraction
 
+from app.agents.guardian.business_arithmetic import check_business_arithmetic
 from app.models.schemas import Evidence, FindingDraft
 
 # Keep these public constants and the decimal helper compatible with older imports.
@@ -174,6 +175,10 @@ def check_document(document):
                 "A named field or explicit placeholder is incomplete.",
                 [paragraph],
             )
+        business_issue = check_business_arithmetic(text)
+        if business_issue:
+            title, explanation = business_issue
+            add("numerical", title, explanation, [paragraph])
         match = EQUATION.fullmatch(text) or TOTAL_EQUATION.fullmatch(text)
         if match:
             a, symbol, b, expected = match.groups()
