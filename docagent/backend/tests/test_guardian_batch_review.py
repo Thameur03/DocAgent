@@ -239,9 +239,29 @@ def test_strict_rewrite_keeps_valid_edit_and_requires_approval(settings):
         response = client.post(path + "/rewrite", json={"paragraph_id": "p1", "source_version": 1})
         assert response.status_code == 200
         assert len(response.json()["suggestions"]) == 1
-        assert response.json()["suggestions"][0]["replacement_text"] == edit.replacement_text
+        suggestion = response.json()["suggestions"][0]
+        assert suggestion["paragraph_id"] == "p1" and suggestion["status"] == "pending"
+        assert edit.original_text.count(suggestion["original_text"]) == 1
+        assert (
+            edit.original_text.replace(
+                suggestion["original_text"], suggestion["replacement_text"], 1
+            )
+            == edit.replacement_text
+        )
+        # The verdict must approve the normalized candidate actually exposed by the API.
+        reviewed = provider.calls[-1]["payload"]["review_items"][0]["candidate"]
+        assert reviewed == {key: suggestion[key] for key in SuggestionDraft.model_fields}
         assert client.get(path).json() == doc
         assert len(provider.calls) == 2
+        accepted = client.patch(
+            "/api/v1/suggestions/" + suggestion["id"],
+            json={"decision": "accepted", "expected_version": 1},
+        )
+        assert accepted.status_code == 200
+        changed = client.get(path).json()
+        assert changed["version"] == 2
+        assert changed["paragraphs"][0]["text"] == edit.replacement_text
+        assert client.get(path + "/versions").json()[0]["text"] == edit.original_text
 
 
 def test_strict_summary_keeps_supported_fields_only(settings):

@@ -138,7 +138,14 @@ def test_marker_gate_both_analysis_modes(settings, mode):
         assert response.status_code == 200
         result = response.json()
         assert result["status"] == "partial"
-        assert [s["replacement_text"] for s in result["suggestions"]] == ["We have"]
+        [suggestion] = result["suggestions"]
+        source = document["paragraphs"][0]["text"]
+        assert suggestion["paragraph_id"] == "p1" and suggestion["status"] == "pending"
+        assert source.count(suggestion["original_text"]) == 1
+        assert (
+            source.replace(suggestion["original_text"], suggestion["replacement_text"], 1)
+            == "We have a museum. Admission is not free."
+        )
         assert any(
             "changed_meaning_markers" in (r.get("details") or "") for r in result["agent_runs"]
         )
@@ -153,7 +160,7 @@ def test_marker_gate_both_analysis_modes(settings, mode):
     [
         (
             VerificationOutput(rejected_suggestion_indexes=[0], reasons=["Changed relationship"]),
-            ["We have"],
+            ["Lina manages the museum. We have a garden."],
         ),
         (VerificationOutput(rejected_suggestion_indexes=[2], reasons=["Invalid index"]), []),
         (VerificationOutput(rejected_suggestion_indexes=[-1], reasons=["Invalid index"]), []),
@@ -170,7 +177,14 @@ def test_advanced_semantic_verdict_and_failure(settings, verdict, expected):
         assert response.status_code == 200
         result = response.json()
         assert result["status"] == "partial"
-        assert [s["replacement_text"] for s in result["suggestions"]] == expected
+        source = document["paragraphs"][0]["text"]
+        for suggestion in result["suggestions"]:
+            assert suggestion["paragraph_id"] == "p1" and suggestion["status"] == "pending"
+            assert source.count(suggestion["original_text"]) == 1
+        assert [
+            source.replace(s["original_text"], s["replacement_text"], 1)
+            for s in result["suggestions"]
+        ] == expected
         assert client.get(path).json() == document
         assert len(provider.calls) == 5
 

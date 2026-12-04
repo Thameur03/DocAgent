@@ -150,6 +150,16 @@ class CorrectionAgent(Specialist):
 
     async def run(self, payload):
         allowed = allowed_categories(payload.get("request") or "")
+        if (
+            payload.get("strict_review")
+            and not (payload.get("request") or "").strip()
+            and not payload.get("target_paragraph_id")
+        ):
+            # Strict document analysis can defer a whole reformulation to Guardian.
+            # Do not discard it using the errors-only size heuristic before review.
+            # Explicit correction requests retain their narrower category scope;
+            # rewrite candidates remain intact until the final semantic verdict.
+            allowed = allowed | {"rewrite"}
         document = payload.get("document", {})
         language = document_language(document)
         request = payload | {"allowed_categories": sorted(allowed)}

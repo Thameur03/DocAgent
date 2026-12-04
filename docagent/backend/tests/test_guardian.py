@@ -150,7 +150,14 @@ def test_guardian_filters_provider_output_in_both_modes(settings, mode):
         assert response.status_code == 200
         result = response.json()
         assert result["status"] == "partial"
-        assert [s["replacement_text"] for s in result["suggestions"]] == ["We have"]
+        [suggestion] = result["suggestions"]
+        source = original["paragraphs"][0]["text"]
+        assert suggestion["paragraph_id"] == "p1" and suggestion["status"] == "pending"
+        assert source.count(suggestion["original_text"]) == 1
+        assert (
+            source.replace(suggestion["original_text"], suggestion["replacement_text"], 1)
+            == "We have a profit of -500 euros."
+        )
         assert any(
             "changed_numeric_facts" in (run.get("details") or "") for run in result["agent_runs"]
         )

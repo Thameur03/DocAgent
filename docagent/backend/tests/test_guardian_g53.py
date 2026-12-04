@@ -41,7 +41,7 @@ def test_independent_pipeline_and_lifecycle(settings, case):
 
 @pytest.mark.parametrize("mode", ["fast", "advanced"])
 @pytest.mark.parametrize(
-    "decision", ["supported", "unsupported", "uncertain", "failure", "malformed"]
+    "decision", ["supported", "unsupported", "uncertain", "failure", "malformed", "missing"]
 )
 def test_deferred_edit_requires_explicit_review(settings, mode, decision):
     settings.guardian_semantic_review = True
@@ -55,6 +55,8 @@ def test_deferred_edit_requires_explicit_review(settings, mode, decision):
                     raise ProviderError(503, "provider_overloaded", "Unavailable")
                 if decision == "malformed":
                     return Generation(AIOutput())
+                if decision == "missing":
+                    return Generation(BatchReviewOutput(verdicts=[]))
                 return Generation(
                     BatchReviewOutput(
                         verdicts=[
@@ -82,6 +84,27 @@ def test_deferred_edit_requires_explicit_review(settings, mode, decision):
         assert len(stored) == (1 if decision == "supported" else 0)
         assert any(r["agent"] == "guardian_final_validation" for r in result["agent_runs"])
         assert len(result["findings"]) == 1
+        review_calls = [c for c in provider.calls if "review_items" in c["payload"]]
+        assert len(review_calls) == 1  # Fail-closed cases must actually exercise the reviewer.
+        reviewed = review_calls[0]["payload"]["review_items"]
+        expected_candidate = candidate_output(case).suggestions[0].model_dump()
+        assert reviewed == [
+            {"item_id": "suggestion:0", "kind": "suggestion", "candidate": expected_candidate}
+        ]
+        if decision == "supported":
+            [suggestion] = result["suggestions"]
+            assert {key: suggestion[key] for key in expected_candidate} == expected_candidate
+            assert suggestion["status"] == "pending" and suggestion["source_version"] == 1
+            accepted = client.patch(
+                "/api/v1/suggestions/" + suggestion["id"],
+                json={"decision": "accepted", "expected_version": 1},
+            )
+            assert accepted.status_code == 200
+            changed = client.get(path).json()
+            assert changed["version"] == 2
+            assert changed["paragraphs"][0]["text"] == case[3]
+            assert changed["paragraphs"][1:] == doc["paragraphs"][1:]
+            assert client.get(path + "/versions").json()[0]["text"] == case[2][0] + "\n7 + 8 = 20"
 
 
 @pytest.mark.parametrize(
