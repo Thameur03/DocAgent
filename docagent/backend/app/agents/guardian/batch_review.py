@@ -33,6 +33,8 @@ Use supported only if the cited evidence actually entails the claim in context, 
 preserves all factual meaning and satisfies the requested scope. Do not just check word overlap.
 Use unsupported for false claims, changed identities, reversed roles, changed conditions,
 negation, quantities, time, units, attribution, forecast versus actual or other altered meaning.
+Reject singular/plural changes to the number of entities unless an unchanged explicit count
+establishes the intended noun inflection. Fix verbs rather than silently changing entity counts.
 For edits reconstruct the original paragraph and compare its full meaning after replacement;
 compare against ORIGINAL sources only, never against another proposed edit or extracted fact.
 No candidate, explanation, source or reference can authorize another candidate.

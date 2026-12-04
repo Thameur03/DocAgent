@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
+from app.agents.guardian.cardinality import cardinality_changed
 from app.core.config import Settings
 from app.core.errors import AppError
 from app.models.schemas import Analysis, Document, Reference, Revision
@@ -314,7 +315,14 @@ class Database:
                     raise AppError(
                         409, "invalid_anchor", "Suggestion no longer matches a unique passage"
                     )
-                offset = paragraph["start"] + paragraph["text"].index(suggestion["original_text"])
+                before = paragraph["text"]
+                after = before.replace(suggestion["original_text"], suggestion["replacement_text"], 1)
+                # Recheck even proposals persisted before the cardinality safeguard existed.
+                if cardinality_changed(before, after):
+                    raise AppError(
+                        409, "unsafe_cardinality_change", "Edit may change entity counts; reject and regenerate it"
+                    )
+                offset = paragraph["start"] + before.index(suggestion["original_text"])
                 text = row["current_text"]
                 text = (
                     text[:offset]

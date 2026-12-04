@@ -3,6 +3,7 @@ from collections import Counter
 
 from pydantic import ValidationError
 
+from app.agents.guardian.cardinality import cardinality_changed
 from app.agents.guardian.deterministic import check_document
 from app.agents.guardian.grounding import (
     currency_signature,
@@ -165,6 +166,13 @@ class EvidenceVerifier:
                 continue
             if unit_signature(source) != unit_signature(proposed):
                 rejected.append("changed_unit_markers")
+                continue
+            if cardinality_changed(source, proposed):
+                rejected.append(
+                    "changed_meaning_markers"
+                    if meaning_signature(source) != meaning_signature(proposed)
+                    else "changed_entity_cardinality"
+                )
                 continue
             heuristics = []
             if meaning_signature(source) != meaning_signature(proposed):

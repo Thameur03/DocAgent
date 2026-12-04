@@ -15,6 +15,8 @@ negation, conditions, scope, obligations, permissions, uncertainty, forecasts or
 For example, open to closed, may to will, not free to free, or a changed manager name are unsafe.
 Preserve distinctions between reported claims, opinions, forecasts and established observations.
 References may expose a conflict but must not silently override the original document.
+Reject changes to singular/plural entity counts unless an unchanged explicit count establishes
+the intended noun inflection. Correct the verb rather than changing the entity count.
 Reject if factual preservation is uncertain, the edit resolves a conflict, or the target is outside
 requested scope. Accept grammar, spelling and style improvements only when meaning is preserved.
 Consider other candidate edits in the same paragraph; reject edits whose combined effect is unsafe.
