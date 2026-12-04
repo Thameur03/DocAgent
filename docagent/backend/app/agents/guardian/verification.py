@@ -1,13 +1,17 @@
 import re
 from collections import Counter
 
+from pydantic import ValidationError
+
+from app.agents.guardian.deterministic import check_document
 from app.agents.guardian.grounding import (
+    currency_signature,
     entity_order_changed,
     state_signature,
     unit_signature,
     unsupported_markers,
 )
-from app.models.schemas import AIOutput, Evidence, Summary
+from app.models.schemas import AIOutput, Evidence, SuggestionDraft, Summary
 
 # Keep signs, order, separators and explicit percentage/currency symbols.
 # Do not guess whether a comma or dot is decimal or thousands punctuation.
@@ -59,6 +63,8 @@ def _supported_claim(text, quotes, citations):
     for citation in citations:
         if re.fullmatch(r"p\d+", citation.paragraph_id):
             text = re.sub(r"(?<!\w)" + re.escape(citation.paragraph_id) + r"(?!\w)", "", text)
+    # Ordered-list prefixes are presentation metadata, not claim quantities.
+    text = re.sub(r"(?m)^\s{0,3}(?:\*\*|__)?\d{1,3}[.)](?:\*\*|__)?\s+", "", text)
     cited_tokens = {token for quote in quotes for token in numeric_signature(quote)}
     return set(numeric_signature(text)).issubset(cited_tokens) and not unsupported_markers(
         text, quotes
@@ -91,6 +97,7 @@ def _has_distinct_claim_evidence(evidence, sources):
 
 class EvidenceVerifier:
     def __init__(self, document, references):
+        self.calculations = check_document(document)
         self.paragraphs = {p.id: p.text for p in document.paragraphs}
         self.sources = {(None, p.id): p.text for p in document.paragraphs}
         self.sources.update(
@@ -101,12 +108,37 @@ class EvidenceVerifier:
         source = self.sources.get((evidence.reference_document_id, evidence.paragraph_id))
         return source is not None and bool(evidence.quote.strip()) and evidence.quote in source
 
-    def filter(self, output: AIOutput, target=None):
+    def filter(
+        self,
+        output: AIOutput,
+        target=None,
+        *,
+        semantic_candidates=False,
+        approved_suggestions=frozenset(),
+        reviewed_claims=frozenset(),
+        rebuild_summary=True,
+    ):
+        """Default remains conservative. Deferral is internal, never an approval.
+
+        Only exact reviewed edits may bypass lexical heuristics on the final pass.
+        Every invocation rechecks structure, scope, anchors, numbers, units and overlap.
+        """
         result = output.model_copy(deep=True)
         rejected = []
         spans = {}
         result.suggestions = []
+        paragraph_counts = Counter(s.paragraph_id for s in output.suggestions)
         for item in output.suggestions:
+            try:
+                item = SuggestionDraft.model_validate(item.model_dump())
+            except ValidationError:
+                rejected.append("invalid_replacement_structure")
+                continue
+            if semantic_candidates and paragraph_counts[item.paragraph_id] > 1:
+                # Individual approval and arbitrary subsets cannot establish joint safety.
+                # Ask generators for one self-contained edit per paragraph in strict mode.
+                rejected.append("multiple_edits_require_single_candidate")
+                continue
             source = self.paragraphs.get(item.paragraph_id, "")
             if target and item.paragraph_id != target:
                 rejected.append("out_of_scope_edit")
@@ -123,21 +155,26 @@ class EvidenceVerifier:
             # Inspect the entire resulting paragraph. An edit can add/remove a sign
             # or join numeric tokens at the boundary of the selected substring.
             proposed = source[:start] + item.replacement_text + source[end:]
-            if numeric_signature(source) != numeric_signature(proposed):
+            if numeric_signature(source) != numeric_signature(proposed) or currency_signature(
+                source
+            ) != currency_signature(proposed):
                 rejected.append("changed_numeric_facts")
-                continue
-            if meaning_signature(source) != meaning_signature(proposed):
-                rejected.append("changed_meaning_markers")
-                continue
-            if entity_order_changed(source, proposed):
-                rejected.append("changed_entity_markers")
-                continue
-            if state_signature(source) != state_signature(proposed):
-                rejected.append("changed_state_markers")
                 continue
             if unit_signature(source) != unit_signature(proposed):
                 rejected.append("changed_unit_markers")
                 continue
+            heuristics = []
+            if meaning_signature(source) != meaning_signature(proposed):
+                heuristics.append("changed_meaning_markers")
+            if entity_order_changed(source, proposed):
+                heuristics.append("changed_entity_markers")
+            if state_signature(source) != state_signature(proposed):
+                heuristics.append("changed_state_markers")
+            if heuristics and item.model_dump_json() not in approved_suggestions:
+                if not semantic_candidates:
+                    rejected.append(heuristics[0])
+                    continue
+                rejected.extend("deferred_" + reason for reason in heuristics)
             if any(
                 start < old_end and old_start < end
                 for old_start, old_end in spans.get(item.paragraph_id, [])
@@ -204,7 +241,20 @@ class EvidenceVerifier:
                 quotes = [e.quote for e in summary.citations]
 
                 def supported(text):
-                    return _supported_claim(text, quotes, summary.citations)
+                    if _supported_claim(text, quotes, summary.citations):
+                        return True
+                    # A computed value is not necessarily a literal source token.
+                    # Trust only Python findings whose complete evidence is cited.
+                    derived = [
+                        f.explanation
+                        for f in self.calculations
+                        if all(e in summary.citations for e in f.evidence)
+                    ]
+                    if text.strip() in derived:
+                        return True
+                    if semantic_candidates or text in reviewed_claims:
+                        return _supported_claim(text, quotes + derived, summary.citations)
+                    return False
 
                 if not supported(summary.overview):
                     result.summary.overview = ""
@@ -219,18 +269,17 @@ class EvidenceVerifier:
                 # already reports. Rebuild its issue list from validated findings,
                 # rather than guessing which citations support a free-form claim.
                 if (
-                    summary.unresolved_issues
+                    rebuild_summary
+                    and summary.unresolved_issues
                     and result.findings
-                    and (
-                        len(result.summary.unresolved_issues) != len(summary.unresolved_issues)
-                        or any(
-                            e not in summary.citations for f in result.findings for e in f.evidence
-                        )
-                    )
+                    and (len(result.summary.unresolved_issues) != len(summary.unresolved_issues))
                 ):
-                    issues, citations = [], list(summary.citations)
+                    issues = list(result.summary.unresolved_issues)
+                    citations = list(summary.citations)
                     for finding in result.findings:
                         extra = [e for e in finding.evidence if e not in citations]
+                        if not extra:
+                            continue
                         if len(citations) + len(extra) > 50 or len(issues) >= 30:
                             continue
                         if not _supported_claim(

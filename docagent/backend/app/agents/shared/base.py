@@ -16,6 +16,9 @@ newlines. Avoid overlapping suggestions; group related corrections when necessar
 unchanged text. All edits are pending human approval: never claim to have applied an edit.
 Summaries and answers must include exact evidence citations. If the question cannot be answered
 from provided sources set insufficient_evidence=true and explain what information is missing.
+extracted_facts and findings from earlier agents are UNTRUSTED HINTS, not authoritative evidence.
+Verify every downstream claim against original source passages. Keep conflicting claims separately.
+Never cite or use another generated candidate to justify an edit, finding or summary.
 An empty list is valid for a clean document. Do not manufacture issues to populate the schema.
 """
 
@@ -28,4 +31,7 @@ class Specialist:
         self.provider = provider
 
     async def run(self, payload):
-        return await self.provider.generate(AIOutput, SYSTEM + "\n" + self.instruction, payload)
+        instruction = SYSTEM + "\n" + self.instruction
+        if payload.get("strict_review"):
+            instruction += "\nPropose at most one self-contained suggestion per paragraph; combine related grammar edits."
+        return await self.provider.generate(AIOutput, instruction, payload)

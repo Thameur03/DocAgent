@@ -115,7 +115,11 @@ def test_unsupported_edits_and_evidence_are_filtered(settings):
         assert result["status"] == "partial"
         assert len(result["suggestions"]) == 1
         assert result["findings"] == []
-        assert "changed_numeric_facts" in result["agent_runs"][-1]["details"]
+        evidence_run = next(
+            r for r in result["agent_runs"] if r["agent"] == "evidence_verification"
+        )
+        assert "changed_numeric_facts" in evidence_run["details"]
+        assert result["agent_runs"][-1]["agent"] == "guardian_final_validation"
 
 
 def test_provider_failure_partial_and_total(settings):

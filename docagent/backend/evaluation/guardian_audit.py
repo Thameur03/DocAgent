@@ -243,7 +243,7 @@ def main():
               'python': sys.version.split()[0], 'adversarial': adversarial()}
     with tempfile.TemporaryDirectory(prefix='docagent-audit-') as tmp:
         # Offline mode never reads .env into these settings or uses the real provider.
-        config = Settings(_env_file=None, environment='test', database_path=str(Path(tmp) / 'offline.db'), gemini_api_key='', api_keys={}, ai_requests_per_minute=100)
+        config = Settings(_env_file=None, environment='test', database_path=str(Path(tmp) / 'offline.db'), gemini_api_key='', api_keys={}, ai_requests_per_minute=100, guardian_semantic_review=False)
         report['offline_api'] = offline_api(config)
         if args.live:
             # Existing configuration is used for provider only. Synthetic data and a temporary DB.

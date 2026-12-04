@@ -251,3 +251,89 @@ RUN_GEMINI_SMOKE=0 .venv/bin/python -m pytest -q -m 'not live'
 
 G5.1 local installation and publication pending. Do not start new features until
 reviewing the independent audit, remaining failures and integrated user workflow.
+
+## G5.2 — Semantic review quality gate
+
+G5.1 was locally validated (219 offline tests; 17/19 original audit checks) and
+pushed as `655df24`. Integration checkpoint `1df24ba` fixed both router failures
+(19/19), but the separate 66-check local verifier evaluation remained 40/66.
+Preserve both baselines. The direct local-verifier audit is not a semantic model
+benchmark and is not expected to improve from adding a separate reviewer.
+
+New opt-in `GUARDIAN_SEMANTIC_REVIEW=true` adds one batched semantic review of
+locally validated suggestions, model findings, answers, summary fields and facts.
+Each item receives a supported/unsupported/uncertain verdict with a reason;
+missing, duplicate, unknown IDs or invalid responses fail closed. Only supported
+items survive. Deterministic findings are preserved independently. At most 64
+items are sent; overflow is withheld and reported as partial. Existing local
+checks remain mandatory; their false rejections are not fixed by this layer.
+Advanced mode replaces its existing edit-only review with the final batch review
+when enabled (one review call, even if there are no edits but other claims).
+Facts used internally before the final stage still rely on local checks. No
+public API contract or Copilot implementation is changed. Default remains false
+until actual live quality, latency and quota have been measured.
+
+Evaluation (backend directory):
+
+```bash
+RUN_GEMINI_SMOKE=0 .venv/bin/python -m pytest -q -m 'not live'
+.venv/bin/python evaluation/guardian_holdout_audit.py
+.venv/bin/python evaluation/guardian_semantic_probe.py
+# Optional, one live synthetic generation:
+.venv/bin/python evaluation/guardian_semantic_probe.py --live
+# Optional, end-to-end synthetic evaluation; Fast uses up to two calls per document:
+GUARDIAN_SEMANTIC_REVIEW=true .venv/bin/python evaluation/guardian_audit.py --live --mode fast --language fr
+```
+
+The new mock-provider tests verify plumbing, exact verdict coverage, partial
+results, fail-closed quota handling and API behavior; they do not prove model
+reasoning quality. The new live probe has 18 labeled synthetic cases, never
+passes expected verdicts to the model, and reports false accepts, false rejects
+and abstentions. No live calls made in the reconstruction. Verify local tests,
+then inspect the real semantic probe results before enabling by default.
+
+## G5.2 stabilization and G5.3 — offline milestone complete (2026-12-04)
+
+This entry supersedes the pending-status statements above. Started from `655df24`
+and preserved the user's uncommitted G5.2 implementation. Initial local baseline:
+234 passing offline tests, lint/format/dependencies clean. The saved real semantic
+probe achieved 18/18 in 9.24 s with 4,340 tokens. The subsequent strict Fast run
+returned partial after 69.65 s: generation 65.192 s, reviewer failure 4.357 s,
+13 AI items withheld, two deterministic findings retained. The raw failure does
+not identify individual HTTP attempts or explain the slow generation.
+
+Implemented shared Fast/Advanced AI deadlines, reserved review time, per-attempt
+caps, bounded exponential backoff with provider retry hints, response cleanup,
+terminal-error suppression and stage diagnostics. Existing provider retries remain
+the only retry layer. Strict failure preserves Python findings and can provide an
+explicitly labeled local-findings summary without releasing unreviewed AI content.
+
+G5.3 defers ambiguous entity/polarity/state heuristics to strict semantic review;
+only explicit supported verdicts survive mandatory final hard-invariant checks.
+Strict mode withholds multiple edits in one paragraph, requiring a single combined
+candidate. Disabled-review behavior stays conservative. Intermediate facts are
+explicitly untrusted hints. Summary rebuilding retains locally supported fields,
+avoids unrelated citation expansion, recognizes formatting metadata and supports
+source-scoped Python calculations. There are no extra model calls or public schema
+changes, and no Copilot implementation changes.
+
+Final validation: **335 passed**, one live test deselected, 20.92 s under a
+120-second timeout; Ruff lint/format (55 files) and dependencies pass. Original audit
+17/19 and editing workflow 11/11; unchanged local holdout 40/66 (24 false accepts,
+2 false rejects). New independent pipeline audit: 35/35 with injected semantic
+verdicts, versus 13/35 local-only on those new cases. This is plumbing/lifecycle
+coverage, not model accuracy. Three saved real-response replay tests pass. No live
+Gemini request was made during this sprint; post-change live quality and latency
+remain unverified. The two original audit failures remain Copilot router issues.
+
+New settings: `GUARDIAN_FAST_TIMEOUT_SECONDS=45`,
+`GUARDIAN_ADVANCED_TIMEOUT_SECONDS=90`, `GUARDIAN_REVIEW_TIMEOUT_SECONDS=15`,
+`LLM_ATTEMPT_TIMEOUT_SECONDS=30`, `LLM_RETRY_BASE_SECONDS=0.5`,
+`LLM_RETRY_MAX_SECONDS=5`. Keep `GUARDIAN_SEMANTIC_REVIEW=false` by default until
+controlled live validation. Shorter deadlines may withhold otherwise successful
+slow generations. Pooled citations, model fallibility, intermediate-fact influence
+and conservative multi-edit withholding remain limitations.
+
+See [GUARDIAN_RELIABILITY_REPORT.md](GUARDIAN_RELIABILITY_REPORT.md) for evidence,
+security coverage, changed test expectations, configuration and exact live commands.
+No commit, push, merge or integration-branch modification was performed.

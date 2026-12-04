@@ -13,6 +13,12 @@ class Settings(BaseSettings):
     )
 
     environment: Literal["development", "production", "test"] = "development"
+    # Extra semantic review is opt-in until live quality and quota are evaluated.
+    guardian_semantic_review: bool = False
+    # Total AI wall-time budgets include queueing and retries; review is reserved.
+    guardian_fast_timeout_seconds: float = Field(45, ge=1, le=180)
+    guardian_advanced_timeout_seconds: float = Field(90, ge=1, le=300)
+    guardian_review_timeout_seconds: float = Field(15, ge=1, le=90)
     llm_provider: Literal["gemini"] = "gemini"
     llm_model: str = "gemini-4-hydrogen"
     llm_thinking_level: Literal["default", "low", "medium", "high", "xhigh"] = "low"
@@ -30,6 +36,9 @@ class Settings(BaseSettings):
     max_pdf_pages: int = Field(200, ge=1)
     max_zip_expanded_mb: int = Field(40, ge=1, le=100)
     llm_timeout_seconds: float = Field(90, ge=1, le=180)
+    llm_attempt_timeout_seconds: float = Field(30, ge=1, le=180)
+    llm_retry_base_seconds: float = Field(0.5, ge=0.01, le=5)
+    llm_retry_max_seconds: float = Field(5, ge=0.01, le=30)
     llm_max_parallel: int = Field(2, ge=1, le=4)
     llm_max_retries: int = Field(1, ge=0, le=2)
     llm_max_output_tokens: int = Field(8192, ge=512, le=16384)

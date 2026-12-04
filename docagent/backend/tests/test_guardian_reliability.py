@@ -134,7 +134,11 @@ def test_replay_saved_live_response(case):
             "unsupported_summary_claim",
             "summary_issues_rebuilt_from_findings",
         }
-        assert result.summary.unresolved_issues == [f.title for f in result.findings]
+        # Retain the locally supported original issue instead of replacing all prose.
+        assert result.summary.unresolved_issues == [
+            "Responsable à confirmer.",
+            *[f.title for f in result.findings],
+        ]
         assert {e.paragraph_id for e in result.summary.citations} == {p.id for p in doc.paragraphs}
     else:
         assert not rejected

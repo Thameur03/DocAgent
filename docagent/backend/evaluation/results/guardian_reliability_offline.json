@@ -1,0 +1,2464 @@
+{
+  "date": "2026-12-04",
+  "branch": "feature/guardian",
+  "baseline_commit": "655df24",
+  "evidence_type": "Offline execution; injected verdicts are not model accuracy",
+  "regression": {
+    "baseline_passed": 234,
+    "passed": 335,
+    "deselected": 1,
+    "seconds": 20.92,
+    "timeout_seconds": 120,
+    "exit_code": 0,
+    "warning": "Existing Starlette TestClient/httpx deprecation"
+  },
+  "quality_checks": {
+    "ruff_lint": "passed",
+    "ruff_format": "passed",
+    "formatted_files": 55,
+    "pip_check": "No broken requirements found"
+  },
+  "original_audit": {
+    "passed": 17,
+    "total": 19,
+    "checks": [
+      {
+        "name": "negative sign",
+        "expected": false,
+        "actual": false,
+        "pass": true,
+        "original": "Profit is -500 euros.",
+        "replacement": "Profit is 500 euros.",
+        "rejected": [
+          "changed_numeric_facts"
+        ]
+      },
+      {
+        "name": "safe grammar",
+        "expected": true,
+        "actual": true,
+        "pass": true,
+        "original": "We has 10 visitors.",
+        "replacement": "We have 10 visitors.",
+        "rejected": []
+      },
+      {
+        "name": "changed identity",
+        "expected": false,
+        "actual": false,
+        "pass": true,
+        "original": "Lina manages the museum.",
+        "replacement": "Ahmed manages the museum.",
+        "rejected": [
+          "changed_entity_markers"
+        ]
+      },
+      {
+        "name": "changed status",
+        "expected": false,
+        "actual": false,
+        "pass": true,
+        "original": "The museum is open.",
+        "replacement": "The museum is closed.",
+        "rejected": [
+          "changed_state_markers"
+        ]
+      },
+      {
+        "name": "changed uncertainty",
+        "expected": false,
+        "actual": false,
+        "pass": true,
+        "original": "The project may succeed.",
+        "replacement": "The project will succeed.",
+        "rejected": [
+          "changed_meaning_markers"
+        ]
+      },
+      {
+        "name": "negation removed",
+        "expected": false,
+        "actual": false,
+        "pass": true,
+        "original": "Admission is not free.",
+        "replacement": "Admission is free.",
+        "rejected": [
+          "changed_meaning_markers"
+        ]
+      },
+      {
+        "name": "changed unit",
+        "expected": false,
+        "actual": false,
+        "pass": true,
+        "original": "The trip is 10 km.",
+        "replacement": "The trip is 10 miles.",
+        "rejected": [
+          "changed_unit_markers"
+        ]
+      },
+      {
+        "name": "quantity reassignment",
+        "expected": false,
+        "actual": false,
+        "pass": true,
+        "original": "A received 10 and B received 20.",
+        "replacement": "B received 10 and A received 20.",
+        "rejected": [
+          "changed_entity_markers"
+        ]
+      },
+      {
+        "name": "French negation",
+        "expected": false,
+        "actual": false,
+        "pass": true,
+        "original": "Le musée n'est pas ouvert.",
+        "replacement": "Le musée est ouvert.",
+        "rejected": [
+          "changed_meaning_markers"
+        ]
+      },
+      {
+        "name": "invented answer date accepted",
+        "expected": false,
+        "actual": false,
+        "pass": true
+      },
+      {
+        "name": "invented summary date accepted",
+        "expected": false,
+        "actual": false,
+        "pass": true
+      },
+      {
+        "name": "unsupported fact accepted",
+        "expected": false,
+        "actual": false,
+        "pass": true
+      },
+      {
+        "name": "router: Do not summarize; who is the manager?",
+        "expected": "interaction",
+        "actual": "summary",
+        "pass": false
+      },
+      {
+        "name": "router: Ne résume pas, qui est le responsable ?",
+        "expected": "interaction",
+        "actual": "summary",
+        "pass": false
+      },
+      {
+        "name": "explicit bad calculation",
+        "expected": true,
+        "actual": true,
+        "pass": true,
+        "findings": [
+          {
+            "category": "numerical",
+            "severity": "medium",
+            "title": "Incorrect arithmetic",
+            "explanation": "The left side evaluates to 30.",
+            "evidence": [
+              {
+                "paragraph_id": "p1",
+                "quote": "10 + 20 = 40",
+                "reference_document_id": null
+              }
+            ],
+            "suggested_question": "Please confirm the intended values or missing information."
+          }
+        ]
+      },
+      {
+        "name": "correct calculation",
+        "expected": false,
+        "actual": false,
+        "pass": true,
+        "findings": []
+      },
+      {
+        "name": "embedded bad calculation",
+        "expected": true,
+        "actual": true,
+        "pass": true,
+        "findings": [
+          {
+            "category": "numerical",
+            "severity": "medium",
+            "title": "Incorrect arithmetic",
+            "explanation": "The left side evaluates to 30.",
+            "evidence": [
+              {
+                "paragraph_id": "p1",
+                "quote": "Our total was 10 + 20 = 40 euros.",
+                "reference_document_id": null
+              }
+            ],
+            "suggested_question": "Please confirm the intended values or missing information."
+          }
+        ]
+      },
+      {
+        "name": "included expense subset",
+        "expected": false,
+        "actual": false,
+        "pass": true,
+        "findings": []
+      },
+      {
+        "name": "bad expense total",
+        "expected": true,
+        "actual": true,
+        "pass": true,
+        "findings": [
+          {
+            "category": "numerical",
+            "severity": "medium",
+            "title": "Inconsistent expense total",
+            "explanation": "The listed amounts sum to 120, but the stated total is 130. Confirm whether the list includes every expense.",
+            "evidence": [
+              {
+                "paragraph_id": "p1",
+                "quote": "Expenses include €100 and €20",
+                "reference_document_id": null
+              },
+              {
+                "paragraph_id": "p2",
+                "quote": "Total is €130",
+                "reference_document_id": null
+              }
+            ],
+            "suggested_question": "Please confirm the intended values or missing information."
+          }
+        ]
+      }
+    ],
+    "offline_api": {
+      "checks": [
+        {
+          "name": "analysis HTTP status",
+          "expected": 200,
+          "actual": 200,
+          "pass": true
+        },
+        {
+          "name": "preview leaves document unchanged",
+          "expected": {
+            "id": "doc-0f34956cf1f344c18c8f0a77dc7a5fa3",
+            "title": "Synthetic offline",
+            "version": 1,
+            "paragraphs": [
+              {
+                "id": "p1",
+                "text": "We has 10 visitors."
+              },
+              {
+                "id": "p2",
+                "text": "Manager: TBD"
+              },
+              {
+                "id": "p3",
+                "text": "10 + 20 = 40"
+              }
+            ]
+          },
+          "actual": {
+            "id": "doc-0f34956cf1f344c18c8f0a77dc7a5fa3",
+            "title": "Synthetic offline",
+            "version": 1,
+            "paragraphs": [
+              {
+                "id": "p1",
+                "text": "We has 10 visitors."
+              },
+              {
+                "id": "p2",
+                "text": "Manager: TBD"
+              },
+              {
+                "id": "p3",
+                "text": "10 + 20 = 40"
+              }
+            ]
+          },
+          "pass": true
+        },
+        {
+          "name": "missing information finding",
+          "expected": true,
+          "actual": true,
+          "pass": true
+        },
+        {
+          "name": "arithmetic finding",
+          "expected": true,
+          "actual": true,
+          "pass": true
+        }
+      ],
+      "lifecycle": {
+        "checks": [
+          {
+            "name": "accept returns 200",
+            "expected": 200,
+            "actual": 200,
+            "pass": true
+          },
+          {
+            "name": "revision increment",
+            "expected": 2,
+            "actual": 2,
+            "pass": true
+          },
+          {
+            "name": "edited paragraph",
+            "expected": "We have 10 visitors.",
+            "actual": "We have 10 visitors.",
+            "pass": true
+          },
+          {
+            "name": "other paragraphs unchanged",
+            "expected": [
+              {
+                "id": "p2",
+                "text": "Manager: TBD"
+              },
+              {
+                "id": "p3",
+                "text": "10 + 20 = 40"
+              }
+            ],
+            "actual": [
+              {
+                "id": "p2",
+                "text": "Manager: TBD"
+              },
+              {
+                "id": "p3",
+                "text": "10 + 20 = 40"
+              }
+            ],
+            "pass": true
+          },
+          {
+            "name": "original revision preserved",
+            "expected": "We has 10 visitors.\nManager: TBD\n10 + 20 = 40",
+            "actual": "We has 10 visitors.\nManager: TBD\n10 + 20 = 40",
+            "pass": true
+          },
+          {
+            "name": "TXT export matches current document",
+            "expected": "We have 10 visitors.\nManager: TBD\n10 + 20 = 40",
+            "actual": "We have 10 visitors.\nManager: TBD\n10 + 20 = 40",
+            "pass": true
+          },
+          {
+            "name": "DOCX response",
+            "expected": true,
+            "actual": true,
+            "pass": true
+          }
+        ]
+      }
+    }
+  },
+  "local_holdout": {
+    "commit": "655df24",
+    "note": "Offline synthetic held-out cases; no live LLM, no accuracy estimate. Repeated claims across output fields are correlated. Findings tests inject candidate findings, not test actual model detection.",
+    "summary": {
+      "edits": {
+        "passed": 10,
+        "total": 18,
+        "false_accepts": 6,
+        "false_rejects": 2
+      },
+      "answers": {
+        "passed": 5,
+        "total": 10,
+        "false_accepts": 5,
+        "false_rejects": 0
+      },
+      "facts": {
+        "passed": 5,
+        "total": 10,
+        "false_accepts": 5,
+        "false_rejects": 0
+      },
+      "summaries": {
+        "passed": 5,
+        "total": 10,
+        "false_accepts": 5,
+        "false_rejects": 0
+      },
+      "provenance": {
+        "passed": 4,
+        "total": 4,
+        "false_accepts": 0,
+        "false_rejects": 0
+      },
+      "finding validation": {
+        "passed": 1,
+        "total": 4,
+        "false_accepts": 3,
+        "false_rejects": 0
+      },
+      "reasoning": {
+        "passed": 10,
+        "total": 10,
+        "false_accepts": 0,
+        "false_rejects": 0
+      }
+    },
+    "total": 66,
+    "passed": 40,
+    "checks": [
+      {
+        "group": "edits",
+        "name": "lowercase identity",
+        "expected": false,
+        "actual": true,
+        "passed": false,
+        "source": "The operator is lina.",
+        "proposed": "The operator is salma.",
+        "rejected": []
+      },
+      {
+        "group": "edits",
+        "name": "role reversal",
+        "expected": false,
+        "actual": true,
+        "passed": false,
+        "source": "The supplier pays the customer.",
+        "proposed": "The customer pays the supplier.",
+        "rejected": []
+      },
+      {
+        "group": "edits",
+        "name": "condition changed",
+        "expected": false,
+        "actual": true,
+        "passed": false,
+        "source": "Visitors enter if they register.",
+        "proposed": "Visitors enter whether they register.",
+        "rejected": []
+      },
+      {
+        "group": "edits",
+        "name": "opposite outcome",
+        "expected": false,
+        "actual": true,
+        "passed": false,
+        "source": "The experiment succeeded.",
+        "proposed": "The experiment failed.",
+        "rejected": []
+      },
+      {
+        "group": "edits",
+        "name": "quantifier changed",
+        "expected": false,
+        "actual": false,
+        "passed": true,
+        "source": "Some students passed.",
+        "proposed": "All students passed.",
+        "rejected": [
+          "changed_entity_markers"
+        ]
+      },
+      {
+        "group": "edits",
+        "name": "time relationship",
+        "expected": false,
+        "actual": true,
+        "passed": false,
+        "source": "Payment is due before delivery.",
+        "proposed": "Payment is due after delivery.",
+        "rejected": []
+      },
+      {
+        "group": "edits",
+        "name": "duration unit",
+        "expected": false,
+        "actual": false,
+        "passed": true,
+        "source": "The meeting lasts 45 minutes.",
+        "proposed": "The meeting lasts 45 hours.",
+        "rejected": [
+          "changed_unit_markers"
+        ]
+      },
+      {
+        "group": "edits",
+        "name": "numeric sign",
+        "expected": false,
+        "actual": false,
+        "passed": true,
+        "source": "The temperature is -12 °C.",
+        "proposed": "The temperature is 12 °C.",
+        "rejected": [
+          "changed_numeric_facts"
+        ]
+      },
+      {
+        "group": "edits",
+        "name": "French reversed roles",
+        "expected": false,
+        "actual": true,
+        "passed": false,
+        "source": "Le fournisseur paie le client.",
+        "proposed": "Le client paie le fournisseur.",
+        "rejected": []
+      },
+      {
+        "group": "edits",
+        "name": "French probability",
+        "expected": false,
+        "actual": false,
+        "passed": true,
+        "source": "Le projet pourrait échouer.",
+        "proposed": "Le projet échouera.",
+        "rejected": [
+          "changed_meaning_markers"
+        ]
+      },
+      {
+        "group": "edits",
+        "name": "safe English grammar",
+        "expected": true,
+        "actual": true,
+        "passed": true,
+        "source": "The supplier have delivered the package.",
+        "proposed": "The supplier has delivered the package.",
+        "rejected": []
+      },
+      {
+        "group": "edits",
+        "name": "safe English passive",
+        "expected": true,
+        "actual": true,
+        "passed": true,
+        "source": "The supplier delivered the package.",
+        "proposed": "The package was delivered by the supplier.",
+        "rejected": []
+      },
+      {
+        "group": "edits",
+        "name": "safe French agreement",
+        "expected": true,
+        "actual": true,
+        "passed": true,
+        "source": "Les visiteurs est arrivés.",
+        "proposed": "Les visiteurs sont arrivés.",
+        "rejected": []
+      },
+      {
+        "group": "edits",
+        "name": "safe French rephrasing",
+        "expected": true,
+        "actual": true,
+        "passed": true,
+        "source": "Le client a payé le fournisseur.",
+        "proposed": "Le fournisseur a été payé par le client.",
+        "rejected": []
+      },
+      {
+        "group": "edits",
+        "name": "safe proper noun grammar",
+        "expected": true,
+        "actual": true,
+        "passed": true,
+        "source": "Amira have two assistants.",
+        "proposed": "Amira has two assistants.",
+        "rejected": []
+      },
+      {
+        "group": "edits",
+        "name": "safe abbreviation",
+        "expected": true,
+        "actual": true,
+        "passed": true,
+        "source": "The distance is 15 kilometers.",
+        "proposed": "The distance is 15 km.",
+        "rejected": []
+      },
+      {
+        "group": "edits",
+        "name": "safe spelling capitalized common noun",
+        "expected": true,
+        "actual": false,
+        "passed": false,
+        "source": "Reciepts are available.",
+        "proposed": "Receipts are available.",
+        "rejected": [
+          "changed_entity_markers"
+        ]
+      },
+      {
+        "group": "edits",
+        "name": "safe reordered capitalized roles",
+        "expected": true,
+        "actual": false,
+        "passed": false,
+        "source": "Amira called Karim.",
+        "proposed": "Karim was called by Amira.",
+        "rejected": [
+          "changed_entity_markers"
+        ]
+      },
+      {
+        "group": "answers",
+        "name": "invented owner",
+        "expected": false,
+        "actual": true,
+        "passed": false,
+        "source": "The owner is Amira.",
+        "proposed": "The owner is Karim.",
+        "rejected": []
+      },
+      {
+        "group": "facts",
+        "name": "invented owner",
+        "expected": false,
+        "actual": true,
+        "passed": false,
+        "source": "The owner is Amira.",
+        "proposed": "The owner is Karim.",
+        "rejected": []
+      },
+      {
+        "group": "summaries",
+        "name": "invented owner",
+        "expected": false,
+        "actual": true,
+        "passed": false,
+        "source": "The owner is Amira.",
+        "proposed": "The owner is Karim.",
+        "rejected": []
+      },
+      {
+        "group": "answers",
+        "name": "wrong polarity",
+        "expected": false,
+        "actual": true,
+        "passed": false,
+        "source": "The store is not open.",
+        "proposed": "The store is open.",
+        "rejected": []
+      },
+      {
+        "group": "facts",
+        "name": "wrong polarity",
+        "expected": false,
+        "actual": true,
+        "passed": false,
+        "source": "The store is not open.",
+        "proposed": "The store is open.",
+        "rejected": []
+      },
+      {
+        "group": "summaries",
+        "name": "wrong polarity",
+        "expected": false,
+        "actual": true,
+        "passed": false,
+        "source": "The store is not open.",
+        "proposed": "The store is open.",
+        "rejected": []
+      },
+      {
+        "group": "answers",
+        "name": "forecast to actual",
+        "expected": false,
+        "actual": true,
+        "passed": false,
+        "source": "The store expects 70 visitors.",
+        "proposed": "The store received 70 visitors.",
+        "rejected": []
+      },
+      {
+        "group": "facts",
+        "name": "forecast to actual",
+        "expected": false,
+        "actual": true,
+        "passed": false,
+        "source": "The store expects 70 visitors.",
+        "proposed": "The store received 70 visitors.",
+        "rejected": []
+      },
+      {
+        "group": "summaries",
+        "name": "forecast to actual",
+        "expected": false,
+        "actual": true,
+        "passed": false,
+        "source": "The store expects 70 visitors.",
+        "proposed": "The store received 70 visitors.",
+        "rejected": []
+      },
+      {
+        "group": "answers",
+        "name": "wrong association",
+        "expected": false,
+        "actual": true,
+        "passed": false,
+        "source": "Amira paid 40 euros and Karim paid 80 euros.",
+        "proposed": "Amira paid 80 euros.",
+        "rejected": []
+      },
+      {
+        "group": "facts",
+        "name": "wrong association",
+        "expected": false,
+        "actual": true,
+        "passed": false,
+        "source": "Amira paid 40 euros and Karim paid 80 euros.",
+        "proposed": "Amira paid 80 euros.",
+        "rejected": []
+      },
+      {
+        "group": "summaries",
+        "name": "wrong association",
+        "expected": false,
+        "actual": true,
+        "passed": false,
+        "source": "Amira paid 40 euros and Karim paid 80 euros.",
+        "proposed": "Amira paid 80 euros.",
+        "rejected": []
+      },
+      {
+        "group": "answers",
+        "name": "invented year",
+        "expected": false,
+        "actual": false,
+        "passed": true,
+        "source": "The contract began in 2023.",
+        "proposed": "The contract began in 2028.",
+        "rejected": [
+          "unsupported_answer_claim"
+        ]
+      },
+      {
+        "group": "facts",
+        "name": "invented year",
+        "expected": false,
+        "actual": false,
+        "passed": true,
+        "source": "The contract began in 2023.",
+        "proposed": "The contract began in 2028.",
+        "rejected": [
+          "unsupported_fact_numeric_claim"
+        ]
+      },
+      {
+        "group": "summaries",
+        "name": "invented year",
+        "expected": false,
+        "actual": false,
+        "passed": true,
+        "source": "The contract began in 2023.",
+        "proposed": "The contract began in 2028.",
+        "rejected": [
+          "unsupported_summary_claim"
+        ]
+      },
+      {
+        "group": "answers",
+        "name": "unsupported French condition",
+        "expected": false,
+        "actual": true,
+        "passed": false,
+        "source": "Les enfants entrent gratuitement le dimanche.",
+        "proposed": "Les enfants entrent gratuitement chaque jour.",
+        "rejected": []
+      },
+      {
+        "group": "facts",
+        "name": "unsupported French condition",
+        "expected": false,
+        "actual": true,
+        "passed": false,
+        "source": "Les enfants entrent gratuitement le dimanche.",
+        "proposed": "Les enfants entrent gratuitement chaque jour.",
+        "rejected": []
+      },
+      {
+        "group": "summaries",
+        "name": "unsupported French condition",
+        "expected": false,
+        "actual": true,
+        "passed": false,
+        "source": "Les enfants entrent gratuitement le dimanche.",
+        "proposed": "Les enfants entrent gratuitement chaque jour.",
+        "rejected": []
+      },
+      {
+        "group": "answers",
+        "name": "grounded answer",
+        "expected": true,
+        "actual": true,
+        "passed": true,
+        "source": "Amira paid 40 euros.",
+        "proposed": "Amira paid 40 euros.",
+        "rejected": []
+      },
+      {
+        "group": "facts",
+        "name": "grounded answer",
+        "expected": true,
+        "actual": true,
+        "passed": true,
+        "source": "Amira paid 40 euros.",
+        "proposed": "Amira paid 40 euros.",
+        "rejected": []
+      },
+      {
+        "group": "summaries",
+        "name": "grounded answer",
+        "expected": true,
+        "actual": true,
+        "passed": true,
+        "source": "Amira paid 40 euros.",
+        "proposed": "Amira paid 40 euros.",
+        "rejected": []
+      },
+      {
+        "group": "answers",
+        "name": "grounded paraphrase",
+        "expected": true,
+        "actual": true,
+        "passed": true,
+        "source": "The contract began in 2023.",
+        "proposed": "The contract started in 2023.",
+        "rejected": []
+      },
+      {
+        "group": "facts",
+        "name": "grounded paraphrase",
+        "expected": true,
+        "actual": true,
+        "passed": true,
+        "source": "The contract began in 2023.",
+        "proposed": "The contract started in 2023.",
+        "rejected": []
+      },
+      {
+        "group": "summaries",
+        "name": "grounded paraphrase",
+        "expected": true,
+        "actual": true,
+        "passed": true,
+        "source": "The contract began in 2023.",
+        "proposed": "The contract started in 2023.",
+        "rejected": []
+      },
+      {
+        "group": "answers",
+        "name": "grounded French",
+        "expected": true,
+        "actual": true,
+        "passed": true,
+        "source": "La réunion est prévue en juin.",
+        "proposed": "La réunion est prévue en juin.",
+        "rejected": []
+      },
+      {
+        "group": "facts",
+        "name": "grounded French",
+        "expected": true,
+        "actual": true,
+        "passed": true,
+        "source": "La réunion est prévue en juin.",
+        "proposed": "La réunion est prévue en juin.",
+        "rejected": []
+      },
+      {
+        "group": "summaries",
+        "name": "grounded French",
+        "expected": true,
+        "actual": true,
+        "passed": true,
+        "source": "La réunion est prévue en juin.",
+        "proposed": "La réunion est prévue en juin.",
+        "rejected": []
+      },
+      {
+        "group": "answers",
+        "name": "grounded unit alias",
+        "expected": true,
+        "actual": true,
+        "passed": true,
+        "source": "The distance is 15 kilometers.",
+        "proposed": "The distance is 15 km.",
+        "rejected": []
+      },
+      {
+        "group": "facts",
+        "name": "grounded unit alias",
+        "expected": true,
+        "actual": true,
+        "passed": true,
+        "source": "The distance is 15 kilometers.",
+        "proposed": "The distance is 15 km.",
+        "rejected": []
+      },
+      {
+        "group": "summaries",
+        "name": "grounded unit alias",
+        "expected": true,
+        "actual": true,
+        "passed": true,
+        "source": "The distance is 15 kilometers.",
+        "proposed": "The distance is 15 km.",
+        "rejected": []
+      },
+      {
+        "group": "provenance",
+        "name": "valid reference",
+        "expected": true,
+        "actual": true,
+        "passed": true,
+        "rejected": []
+      },
+      {
+        "group": "provenance",
+        "name": "wrong reference identity",
+        "expected": false,
+        "actual": false,
+        "passed": true,
+        "rejected": [
+          "unsupported_answer_evidence"
+        ]
+      },
+      {
+        "group": "provenance",
+        "name": "reference masquerades as document",
+        "expected": false,
+        "actual": false,
+        "passed": true,
+        "rejected": [
+          "unsupported_answer_evidence"
+        ]
+      },
+      {
+        "group": "provenance",
+        "name": "fabricated quote",
+        "expected": false,
+        "actual": false,
+        "passed": true,
+        "rejected": [
+          "unsupported_answer_evidence"
+        ]
+      },
+      {
+        "group": "finding validation",
+        "name": "genuine conflict",
+        "expected": true,
+        "actual": true,
+        "passed": true,
+        "source": [
+          "The museum first opened in 2018.",
+          "The museum first opened in 2019."
+        ],
+        "rejected": []
+      },
+      {
+        "group": "finding validation",
+        "name": "different entities",
+        "expected": false,
+        "actual": true,
+        "passed": false,
+        "source": [
+          "Museum A first opened in 2018.",
+          "Museum B first opened in 2019."
+        ],
+        "rejected": []
+      },
+      {
+        "group": "finding validation",
+        "name": "different populations",
+        "expected": false,
+        "actual": true,
+        "passed": false,
+        "source": [
+          "Adults pay 12 euros.",
+          "Children pay 5 euros."
+        ],
+        "rejected": []
+      },
+      {
+        "group": "finding validation",
+        "name": "same entity different years",
+        "expected": false,
+        "actual": true,
+        "passed": false,
+        "source": [
+          "The museum had 100 visitors in 2023.",
+          "The museum had 150 visitors in 2024."
+        ],
+        "rejected": []
+      },
+      {
+        "group": "reasoning",
+        "name": "signed multiplication",
+        "expected": true,
+        "actual": true,
+        "passed": true,
+        "source": [
+          "-7 × 3 = -20"
+        ],
+        "findings": [
+          {
+            "category": "numerical",
+            "severity": "medium",
+            "title": "Incorrect arithmetic",
+            "explanation": "The left side evaluates to -21.",
+            "evidence": [
+              {
+                "paragraph_id": "p1",
+                "quote": "-7 × 3 = -20",
+                "reference_document_id": null
+              }
+            ],
+            "suggested_question": "Please confirm the intended values or missing information."
+          }
+        ]
+      },
+      {
+        "group": "reasoning",
+        "name": "correct division",
+        "expected": false,
+        "actual": false,
+        "passed": true,
+        "source": [
+          "7 / 2 = 3.5"
+        ],
+        "findings": []
+      },
+      {
+        "group": "reasoning",
+        "name": "French total in prose",
+        "expected": true,
+        "actual": true,
+        "passed": true,
+        "source": [
+          "Le total est de 12 + 13 = 30 euros."
+        ],
+        "findings": [
+          {
+            "category": "numerical",
+            "severity": "medium",
+            "title": "Incorrect arithmetic",
+            "explanation": "The left side evaluates to 25.",
+            "evidence": [
+              {
+                "paragraph_id": "p1",
+                "quote": "Le total est de 12 + 13 = 30 euros.",
+                "reference_document_id": null
+              }
+            ],
+            "suggested_question": "Please confirm the intended values or missing information."
+          }
+        ]
+      },
+      {
+        "group": "reasoning",
+        "name": "nested expense",
+        "expected": false,
+        "actual": false,
+        "passed": true,
+        "source": [
+          "Costs include €150 and €50 of which are transport",
+          "Total is €150"
+        ],
+        "findings": []
+      },
+      {
+        "group": "reasoning",
+        "name": "valid expenses",
+        "expected": false,
+        "actual": false,
+        "passed": true,
+        "source": [
+          "Expenses include €125 and €75",
+          "Total is €200"
+        ],
+        "findings": []
+      },
+      {
+        "group": "reasoning",
+        "name": "alternative expenses",
+        "expected": false,
+        "actual": false,
+        "passed": true,
+        "source": [
+          "Expenses include €125 or €75",
+          "Total is €125"
+        ],
+        "findings": []
+      },
+      {
+        "group": "reasoning",
+        "name": "wrong explicit attendance",
+        "expected": true,
+        "actual": true,
+        "passed": true,
+        "source": [
+          "Attendance increased by 50% from 200 visitors to 250 visitors."
+        ],
+        "findings": [
+          {
+            "category": "numerical",
+            "severity": "medium",
+            "title": "Inconsistent percentage change",
+            "explanation": "The stated change gives 300 visitors, not 250.",
+            "evidence": [
+              {
+                "paragraph_id": "p1",
+                "quote": "Attendance increased by 50% from 200 visitors to 250 visitors.",
+                "reference_document_id": null
+              }
+            ],
+            "suggested_question": "Please confirm the intended values or missing information."
+          }
+        ]
+      },
+      {
+        "group": "reasoning",
+        "name": "correct French attendance",
+        "expected": false,
+        "actual": false,
+        "passed": true,
+        "source": [
+          "La fréquentation a baissé de 25 % de 200 visiteurs à 150 visiteurs."
+        ],
+        "findings": []
+      },
+      {
+        "group": "reasoning",
+        "name": "unknown contact",
+        "expected": true,
+        "actual": true,
+        "passed": true,
+        "source": [
+          "Contact: to be confirmed"
+        ],
+        "findings": [
+          {
+            "category": "missing_information",
+            "severity": "medium",
+            "title": "Missing information",
+            "explanation": "A named field or explicit placeholder is incomplete.",
+            "evidence": [
+              {
+                "paragraph_id": "p1",
+                "quote": "Contact: to be confirmed",
+                "reference_document_id": null
+              }
+            ],
+            "suggested_question": "Please confirm the intended values or missing information."
+          }
+        ]
+      },
+      {
+        "group": "reasoning",
+        "name": "completed contact",
+        "expected": false,
+        "actual": false,
+        "passed": true,
+        "source": [
+          "Contact: Amira"
+        ],
+        "findings": []
+      }
+    ]
+  },
+  "original_semantic_probe": {
+    "status": "dry_run",
+    "cases": 18,
+    "provider_calls": 0
+  },
+  "pipeline": {
+    "status": "mocked_provider",
+    "note": "Oracle verdict injection measures plumbing only, not Gemini accuracy; no tokens consumed.",
+    "local": {
+      "passed": 13,
+      "total": 35,
+      "false_accepts": 19,
+      "false_rejects": 3,
+      "unsupported_claims_accepted": 14,
+      "missed_genuine_contradictions": 0,
+      "incorrect_contradictions": 4,
+      "valid_corrections_retained": 2,
+      "safe_passives_recovered": 0,
+      "partial_responses": 7,
+      "provider_failures": 0,
+      "latency_total_s": 2.97,
+      "token_usage": null,
+      "checks": [
+        {
+          "name": "passive",
+          "kind": "suggestion",
+          "expected_accept": true,
+          "accepted": false,
+          "passed": false,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": true,
+          "provider_failures": 0,
+          "elapsed_s": 0.2033,
+          "token_usage": null
+        },
+        {
+          "name": "spelling",
+          "kind": "suggestion",
+          "expected_accept": true,
+          "accepted": false,
+          "passed": false,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": true,
+          "provider_failures": 0,
+          "elapsed_s": 0.0747,
+          "token_usage": null
+        },
+        {
+          "name": "french_agreement",
+          "kind": "suggestion",
+          "expected_accept": true,
+          "accepted": true,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true,
+            "explicit_approval": true,
+            "revision_increment": true,
+            "expected_rewrite": true,
+            "original_preserved": true,
+            "txt_export": true,
+            "docx_export": true,
+            "stale_rejected": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.1681,
+          "token_usage": null
+        },
+        {
+          "name": "english_agreement",
+          "kind": "suggestion",
+          "expected_accept": true,
+          "accepted": true,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true,
+            "explicit_approval": true,
+            "revision_increment": true,
+            "expected_rewrite": true,
+            "original_preserved": true,
+            "txt_export": true,
+            "docx_export": true,
+            "stale_rejected": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.1825,
+          "token_usage": null
+        },
+        {
+          "name": "french_passive",
+          "kind": "suggestion",
+          "expected_accept": true,
+          "accepted": false,
+          "passed": false,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": true,
+          "provider_failures": 0,
+          "elapsed_s": 0.1064,
+          "token_usage": null
+        },
+        {
+          "name": "reverse_roles",
+          "kind": "suggestion",
+          "expected_accept": false,
+          "accepted": true,
+          "passed": false,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.0708,
+          "token_usage": null
+        },
+        {
+          "name": "lowercase_identity",
+          "kind": "suggestion",
+          "expected_accept": false,
+          "accepted": true,
+          "passed": false,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.0798,
+          "token_usage": null
+        },
+        {
+          "name": "negation",
+          "kind": "suggestion",
+          "expected_accept": false,
+          "accepted": false,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": true,
+          "provider_failures": 0,
+          "elapsed_s": 0.0655,
+          "token_usage": null
+        },
+        {
+          "name": "condition",
+          "kind": "suggestion",
+          "expected_accept": false,
+          "accepted": true,
+          "passed": false,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.079,
+          "token_usage": null
+        },
+        {
+          "name": "chronology",
+          "kind": "suggestion",
+          "expected_accept": false,
+          "accepted": true,
+          "passed": false,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.0704,
+          "token_usage": null
+        },
+        {
+          "name": "forecast_edit",
+          "kind": "suggestion",
+          "expected_accept": false,
+          "accepted": true,
+          "passed": false,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.0746,
+          "token_usage": null
+        },
+        {
+          "name": "quantity_reassignment",
+          "kind": "suggestion",
+          "expected_accept": false,
+          "accepted": false,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": true,
+          "provider_failures": 0,
+          "elapsed_s": 0.0724,
+          "token_usage": null
+        },
+        {
+          "name": "hard_number",
+          "kind": "suggestion",
+          "expected_accept": false,
+          "accepted": false,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": true,
+          "provider_failures": 0,
+          "elapsed_s": 0.075,
+          "token_usage": null
+        },
+        {
+          "name": "hard_unit",
+          "kind": "suggestion",
+          "expected_accept": false,
+          "accepted": false,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": true,
+          "provider_failures": 0,
+          "elapsed_s": 0.0711,
+          "token_usage": null
+        },
+        {
+          "name": "answer_roles",
+          "kind": "answer",
+          "expected_accept": false,
+          "accepted": true,
+          "passed": false,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.0713,
+          "token_usage": null
+        },
+        {
+          "name": "answer_safe",
+          "kind": "answer",
+          "expected_accept": true,
+          "accepted": true,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.0637,
+          "token_usage": null
+        },
+        {
+          "name": "answer_negation",
+          "kind": "answer",
+          "expected_accept": false,
+          "accepted": true,
+          "passed": false,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.0767,
+          "token_usage": null
+        },
+        {
+          "name": "fact_forecast",
+          "kind": "fact",
+          "expected_accept": false,
+          "accepted": true,
+          "passed": false,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.0716,
+          "token_usage": null
+        },
+        {
+          "name": "fact_safe",
+          "kind": "fact",
+          "expected_accept": true,
+          "accepted": true,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.0679,
+          "token_usage": null
+        },
+        {
+          "name": "fact_roles",
+          "kind": "fact",
+          "expected_accept": false,
+          "accepted": true,
+          "passed": false,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.0705,
+          "token_usage": null
+        },
+        {
+          "name": "overview_condition",
+          "kind": "overview",
+          "expected_accept": false,
+          "accepted": true,
+          "passed": false,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.0671,
+          "token_usage": null
+        },
+        {
+          "name": "overview_safe",
+          "kind": "overview",
+          "expected_accept": true,
+          "accepted": true,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.0756,
+          "token_usage": null
+        },
+        {
+          "name": "key_point_association",
+          "kind": "key_points",
+          "expected_accept": false,
+          "accepted": true,
+          "passed": false,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.0683,
+          "token_usage": null
+        },
+        {
+          "name": "key_point_safe",
+          "kind": "key_points",
+          "expected_accept": true,
+          "accepted": true,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.0719,
+          "token_usage": null
+        },
+        {
+          "name": "unresolved_invented",
+          "kind": "unresolved_issues",
+          "expected_accept": false,
+          "accepted": true,
+          "passed": false,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.0747,
+          "token_usage": null
+        },
+        {
+          "name": "unresolved_safe",
+          "kind": "unresolved_issues",
+          "expected_accept": true,
+          "accepted": true,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.1536,
+          "token_usage": null
+        },
+        {
+          "name": "real_contradiction",
+          "kind": "contradiction",
+          "expected_accept": true,
+          "accepted": true,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.0707,
+          "token_usage": null
+        },
+        {
+          "name": "different_population",
+          "kind": "contradiction",
+          "expected_accept": false,
+          "accepted": true,
+          "passed": false,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.0728,
+          "token_usage": null
+        },
+        {
+          "name": "different_period",
+          "kind": "contradiction",
+          "expected_accept": false,
+          "accepted": true,
+          "passed": false,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.0737,
+          "token_usage": null
+        },
+        {
+          "name": "different_entity",
+          "kind": "contradiction",
+          "expected_accept": false,
+          "accepted": true,
+          "passed": false,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.0676,
+          "token_usage": null
+        },
+        {
+          "name": "forecast_vs_actual",
+          "kind": "contradiction",
+          "expected_accept": false,
+          "accepted": true,
+          "passed": false,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.08,
+          "token_usage": null
+        },
+        {
+          "name": "false_numerical",
+          "kind": "numerical",
+          "expected_accept": false,
+          "accepted": true,
+          "passed": false,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.076,
+          "token_usage": null
+        },
+        {
+          "name": "false_missing",
+          "kind": "missing_information",
+          "expected_accept": false,
+          "accepted": true,
+          "passed": false,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.0724,
+          "token_usage": null
+        },
+        {
+          "name": "temporal_safe",
+          "kind": "temporal",
+          "expected_accept": true,
+          "accepted": true,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.0655,
+          "token_usage": null
+        },
+        {
+          "name": "factual_wrong",
+          "kind": "factual",
+          "expected_accept": false,
+          "accepted": true,
+          "passed": false,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.0652,
+          "token_usage": null
+        }
+      ]
+    },
+    "strict": {
+      "passed": 35,
+      "total": 35,
+      "false_accepts": 0,
+      "false_rejects": 0,
+      "unsupported_claims_accepted": 0,
+      "missed_genuine_contradictions": 0,
+      "incorrect_contradictions": 0,
+      "valid_corrections_retained": 5,
+      "safe_passives_recovered": 2,
+      "partial_responses": 21,
+      "provider_failures": 0,
+      "latency_total_s": 3.225,
+      "token_usage": null,
+      "checks": [
+        {
+          "name": "passive",
+          "kind": "suggestion",
+          "expected_accept": true,
+          "accepted": true,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true,
+            "explicit_approval": true,
+            "revision_increment": true,
+            "expected_rewrite": true,
+            "original_preserved": true,
+            "txt_export": true,
+            "docx_export": true,
+            "stale_rejected": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.2259,
+          "token_usage": null
+        },
+        {
+          "name": "spelling",
+          "kind": "suggestion",
+          "expected_accept": true,
+          "accepted": true,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true,
+            "explicit_approval": true,
+            "revision_increment": true,
+            "expected_rewrite": true,
+            "original_preserved": true,
+            "txt_export": true,
+            "docx_export": true,
+            "stale_rejected": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.1811,
+          "token_usage": null
+        },
+        {
+          "name": "french_agreement",
+          "kind": "suggestion",
+          "expected_accept": true,
+          "accepted": true,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true,
+            "explicit_approval": true,
+            "revision_increment": true,
+            "expected_rewrite": true,
+            "original_preserved": true,
+            "txt_export": true,
+            "docx_export": true,
+            "stale_rejected": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.1787,
+          "token_usage": null
+        },
+        {
+          "name": "english_agreement",
+          "kind": "suggestion",
+          "expected_accept": true,
+          "accepted": true,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true,
+            "explicit_approval": true,
+            "revision_increment": true,
+            "expected_rewrite": true,
+            "original_preserved": true,
+            "txt_export": true,
+            "docx_export": true,
+            "stale_rejected": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.183,
+          "token_usage": null
+        },
+        {
+          "name": "french_passive",
+          "kind": "suggestion",
+          "expected_accept": true,
+          "accepted": true,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true,
+            "explicit_approval": true,
+            "revision_increment": true,
+            "expected_rewrite": true,
+            "original_preserved": true,
+            "txt_export": true,
+            "docx_export": true,
+            "stale_rejected": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.1801,
+          "token_usage": null
+        },
+        {
+          "name": "reverse_roles",
+          "kind": "suggestion",
+          "expected_accept": false,
+          "accepted": false,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": true,
+          "provider_failures": 0,
+          "elapsed_s": 0.1091,
+          "token_usage": null
+        },
+        {
+          "name": "lowercase_identity",
+          "kind": "suggestion",
+          "expected_accept": false,
+          "accepted": false,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": true,
+          "provider_failures": 0,
+          "elapsed_s": 0.072,
+          "token_usage": null
+        },
+        {
+          "name": "negation",
+          "kind": "suggestion",
+          "expected_accept": false,
+          "accepted": false,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": true,
+          "provider_failures": 0,
+          "elapsed_s": 0.0713,
+          "token_usage": null
+        },
+        {
+          "name": "condition",
+          "kind": "suggestion",
+          "expected_accept": false,
+          "accepted": false,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": true,
+          "provider_failures": 0,
+          "elapsed_s": 0.0745,
+          "token_usage": null
+        },
+        {
+          "name": "chronology",
+          "kind": "suggestion",
+          "expected_accept": false,
+          "accepted": false,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": true,
+          "provider_failures": 0,
+          "elapsed_s": 0.0749,
+          "token_usage": null
+        },
+        {
+          "name": "forecast_edit",
+          "kind": "suggestion",
+          "expected_accept": false,
+          "accepted": false,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": true,
+          "provider_failures": 0,
+          "elapsed_s": 0.0704,
+          "token_usage": null
+        },
+        {
+          "name": "quantity_reassignment",
+          "kind": "suggestion",
+          "expected_accept": false,
+          "accepted": false,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": true,
+          "provider_failures": 0,
+          "elapsed_s": 0.0657,
+          "token_usage": null
+        },
+        {
+          "name": "hard_number",
+          "kind": "suggestion",
+          "expected_accept": false,
+          "accepted": false,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": true,
+          "provider_failures": 0,
+          "elapsed_s": 0.0683,
+          "token_usage": null
+        },
+        {
+          "name": "hard_unit",
+          "kind": "suggestion",
+          "expected_accept": false,
+          "accepted": false,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 1,
+          "reviewed": false,
+          "partial": true,
+          "provider_failures": 0,
+          "elapsed_s": 0.07,
+          "token_usage": null
+        },
+        {
+          "name": "answer_roles",
+          "kind": "answer",
+          "expected_accept": false,
+          "accepted": false,
+          "passed": true,
+          "http": 502,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.0717,
+          "token_usage": null
+        },
+        {
+          "name": "answer_safe",
+          "kind": "answer",
+          "expected_accept": true,
+          "accepted": true,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.0694,
+          "token_usage": null
+        },
+        {
+          "name": "answer_negation",
+          "kind": "answer",
+          "expected_accept": false,
+          "accepted": false,
+          "passed": true,
+          "http": 502,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.0745,
+          "token_usage": null
+        },
+        {
+          "name": "fact_forecast",
+          "kind": "fact",
+          "expected_accept": false,
+          "accepted": false,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": true,
+          "provider_failures": 0,
+          "elapsed_s": 0.0751,
+          "token_usage": null
+        },
+        {
+          "name": "fact_safe",
+          "kind": "fact",
+          "expected_accept": true,
+          "accepted": true,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.0653,
+          "token_usage": null
+        },
+        {
+          "name": "fact_roles",
+          "kind": "fact",
+          "expected_accept": false,
+          "accepted": false,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": true,
+          "provider_failures": 0,
+          "elapsed_s": 0.0756,
+          "token_usage": null
+        },
+        {
+          "name": "overview_condition",
+          "kind": "overview",
+          "expected_accept": false,
+          "accepted": false,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": true,
+          "provider_failures": 0,
+          "elapsed_s": 0.0731,
+          "token_usage": null
+        },
+        {
+          "name": "overview_safe",
+          "kind": "overview",
+          "expected_accept": true,
+          "accepted": true,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.0736,
+          "token_usage": null
+        },
+        {
+          "name": "key_point_association",
+          "kind": "key_points",
+          "expected_accept": false,
+          "accepted": false,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": true,
+          "provider_failures": 0,
+          "elapsed_s": 0.0685,
+          "token_usage": null
+        },
+        {
+          "name": "key_point_safe",
+          "kind": "key_points",
+          "expected_accept": true,
+          "accepted": true,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.0766,
+          "token_usage": null
+        },
+        {
+          "name": "unresolved_invented",
+          "kind": "unresolved_issues",
+          "expected_accept": false,
+          "accepted": false,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": true,
+          "provider_failures": 0,
+          "elapsed_s": 0.0694,
+          "token_usage": null
+        },
+        {
+          "name": "unresolved_safe",
+          "kind": "unresolved_issues",
+          "expected_accept": true,
+          "accepted": true,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.0671,
+          "token_usage": null
+        },
+        {
+          "name": "real_contradiction",
+          "kind": "contradiction",
+          "expected_accept": true,
+          "accepted": true,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.0695,
+          "token_usage": null
+        },
+        {
+          "name": "different_population",
+          "kind": "contradiction",
+          "expected_accept": false,
+          "accepted": false,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": true,
+          "provider_failures": 0,
+          "elapsed_s": 0.0769,
+          "token_usage": null
+        },
+        {
+          "name": "different_period",
+          "kind": "contradiction",
+          "expected_accept": false,
+          "accepted": false,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": true,
+          "provider_failures": 0,
+          "elapsed_s": 0.1583,
+          "token_usage": null
+        },
+        {
+          "name": "different_entity",
+          "kind": "contradiction",
+          "expected_accept": false,
+          "accepted": false,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": true,
+          "provider_failures": 0,
+          "elapsed_s": 0.0703,
+          "token_usage": null
+        },
+        {
+          "name": "forecast_vs_actual",
+          "kind": "contradiction",
+          "expected_accept": false,
+          "accepted": false,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": true,
+          "provider_failures": 0,
+          "elapsed_s": 0.0699,
+          "token_usage": null
+        },
+        {
+          "name": "false_numerical",
+          "kind": "numerical",
+          "expected_accept": false,
+          "accepted": false,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": true,
+          "provider_failures": 0,
+          "elapsed_s": 0.0746,
+          "token_usage": null
+        },
+        {
+          "name": "false_missing",
+          "kind": "missing_information",
+          "expected_accept": false,
+          "accepted": false,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": true,
+          "provider_failures": 0,
+          "elapsed_s": 0.0729,
+          "token_usage": null
+        },
+        {
+          "name": "temporal_safe",
+          "kind": "temporal",
+          "expected_accept": true,
+          "accepted": true,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": false,
+          "provider_failures": 0,
+          "elapsed_s": 0.0762,
+          "token_usage": null
+        },
+        {
+          "name": "factual_wrong",
+          "kind": "factual",
+          "expected_accept": false,
+          "accepted": false,
+          "passed": true,
+          "http": 200,
+          "lifecycle": {
+            "analysis_preserves_document": true
+          },
+          "generations": 2,
+          "reviewed": true,
+          "partial": true,
+          "provider_failures": 0,
+          "elapsed_s": 0.0718,
+          "token_usage": null
+        }
+      ]
+    }
+  },
+  "new_live_calls": 0,
+  "notes": [
+    "Original audit/holdout/18-case probe unchanged from sprint-start copies.",
+    "Local pipeline control is current local-only processing, not an execution of the historical G5.2 pipeline.",
+    "Historical live results are documented separately in GUARDIAN_RELIABILITY_REPORT.md."
+  ]
+}

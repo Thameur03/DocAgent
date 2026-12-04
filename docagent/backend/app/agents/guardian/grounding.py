@@ -23,6 +23,13 @@ _UNIT = re.compile(
     r"euros?|dollars?|USD|EUR|TND|dinars?)\b",
     re.I,
 )
+_CURRENCY = re.compile(r"\b(?:USD|EUR|TND|euros?|dollars?|dinars?)\b", re.I)
+
+
+def currency_signature(text):
+    """Protect currency names/codes even when they precede the amount."""
+    aliases = {"euro": "eur", "euros": "eur", "dollars": "dollar", "dinars": "dinar"}
+    return tuple(aliases.get(m[0].casefold(), m[0].casefold()) for m in _CURRENCY.finditer(text))
 
 
 def entity_order_changed(before, after):

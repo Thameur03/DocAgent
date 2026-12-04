@@ -1,6 +1,13 @@
 import asyncio
 import json
+import math
+import random
+import re
+import time
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
+from email.utils import parsedate_to_datetime
 from typing import Protocol, TypeVar
 
 import httpx
@@ -16,6 +23,50 @@ T = TypeVar("T", bound=BaseModel)
 class Generation:
     data: BaseModel
     usage: dict[str, int] = field(default_factory=dict)
+
+
+@dataclass
+class CallBudget:
+    deadline: float
+    diagnostics: dict[str, int] = field(default_factory=dict)
+
+
+_CALL_BUDGET: ContextVar[CallBudget | None] = ContextVar("guardian_call_budget", default=None)
+
+
+@contextmanager
+def generation_budget(deadline):
+    """Task-local deadline/telemetry; keep the provider protocol compatible."""
+    budget = CallBudget(deadline)
+    token = _CALL_BUDGET.set(budget)
+    try:
+        yield budget.diagnostics
+    finally:
+        _CALL_BUDGET.reset(token)
+
+
+def retry_delay(headers, raw):
+    """Read only standard retry hints. Never log or return error bodies."""
+    delays = [0.0]
+    header = headers.get("retry-after", "")
+    try:
+        delay = float(header)
+    except ValueError:
+        try:
+            delay = parsedate_to_datetime(header).timestamp() - time.time()
+        except (ValueError, TypeError, OverflowError):
+            delay = 0
+    if math.isfinite(delay):
+        delays.append(max(0, delay))
+    try:
+        for detail in json.loads(raw).get("error", {}).get("details", []):
+            if detail.get("@type") == "type.googleapis.com/google.rpc.RetryInfo":
+                value = detail.get("retryDelay", "")
+                if isinstance(value, str) and re.fullmatch(r"[0-9]{1,12}(?:\.[0-9]{1,9})?s", value):
+                    delays.append(float(value[:-1]))
+    except (ValueError, TypeError, AttributeError):
+        pass
+    return max(delays)
 
 
 class LLMProvider(Protocol):
@@ -83,11 +134,21 @@ class GeminiProvider:
             raise ProviderError(
                 503, "provider_not_configured", "Gemini credentials are not configured"
             )
+        budget = _CALL_BUDGET.get()
+        start = time.monotonic()
+        deadline = min(
+            start + self.settings.llm_timeout_seconds,
+            budget.deadline if budget else float("inf"),
+        )
+        diagnostics = budget.diagnostics if budget else {}
         try:
-            # This deadline includes queueing, retries, transport and validation.
-            async with asyncio.timeout(self.settings.llm_timeout_seconds):
+            # Includes admission queue, attempts, backoff, response reads and validation.
+            async with asyncio.timeout_at(deadline):
                 async with self.slots:
-                    return await self._generate(schema, system, payload)
+                    diagnostics["queue_ms"] = int((time.monotonic() - start) * 1000)
+                    if time.monotonic() >= deadline:
+                        raise TimeoutError
+                    return await self._generate(schema, system, payload, deadline, diagnostics)
         except (TimeoutError, httpx.TimeoutException) as exc:
             raise ProviderError(504, "provider_timeout", "Gemini request timed out") from exc
         except httpx.HTTPError as exc:
@@ -95,7 +156,7 @@ class GeminiProvider:
                 503, "provider_unreachable", "Gemini is temporarily unreachable"
             ) from exc
 
-    async def _generate(self, schema, system, payload):
+    async def _generate(self, schema, system, payload, deadline, diagnostics):
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.settings.llm_model}:generateContent"
         body = {
             "systemInstruction": {"parts": [{"text": system}]},
@@ -114,43 +175,70 @@ class GeminiProvider:
                 "thinkingLevel": self.settings.llm_thinking_level.upper()
             }
         for attempt in range(self.settings.llm_max_retries + 1):
-            async with self.client.stream(
-                "POST",
-                url,
-                json=body,
-                headers={
-                    "x-goog-api-key": self.settings.gemini_api_key.get_secret_value(),
-                },
-            ) as response:
-                status = response.status_code
-                if status in {500, 502, 503, 504} and attempt < self.settings.llm_max_retries:
-                    await asyncio.sleep(0.5 * (attempt + 1))
-                    continue
+            if time.monotonic() >= deadline:
+                raise TimeoutError
+            diagnostics["attempts"] = attempt + 1
+            async with asyncio.timeout(
+                min(self.settings.llm_attempt_timeout_seconds, deadline - time.monotonic())
+            ):
+                async with self.client.stream(
+                    "POST",
+                    url,
+                    json=body,
+                    headers={"x-goog-api-key": self.settings.gemini_api_key.get_secret_value()},
+                ) as response:
+                    status = response.status_code
+                    diagnostics["last_http_status"] = status
+                    raw = bytearray()
+                    limit = 2_000_000 if status == 200 else 65_536
+                    async for chunk in response.aiter_bytes():
+                        raw.extend(chunk)
+                        if len(raw) > limit:
+                            if status == 200:
+                                raise ProviderError(
+                                    502,
+                                    "invalid_provider_response",
+                                    "Gemini response exceeded size limit",
+                                )
+                            raw = (
+                                bytearray()
+                            )  # Ignore oversized error bodies, including retry hints.
+                            break
+                    hint = retry_delay(response.headers, raw) if status != 200 else 0
+            if status != 200:
                 errors = {
                     429: (429, "provider_quota", "Gemini quota exceeded; retry later"),
                     404: (503, "model_unavailable", "Configured Gemini model is unavailable"),
                     401: (503, "provider_auth", "Gemini credentials were rejected"),
                     403: (503, "provider_auth", "Gemini access was denied"),
                 }
-                if status != 200:
-                    values = errors.get(
-                        status,
-                        (503, "provider_overloaded", "Gemini is temporarily unavailable")
-                        if status >= 500
-                        else (
-                            502,
-                            "provider_request_rejected",
-                            "Gemini rejected the structured request",
-                        ),
+                values = errors.get(
+                    status,
+                    (503, "provider_overloaded", "Gemini is temporarily unavailable")
+                    if status >= 500
+                    else (
+                        502,
+                        "provider_request_rejected",
+                        "Gemini rejected the structured request",
+                    ),
+                )
+                if status in {500, 502, 503, 504} and attempt < self.settings.llm_max_retries:
+                    base = min(
+                        self.settings.llm_retry_max_seconds,
+                        self.settings.llm_retry_base_seconds * 2**attempt,
                     )
-                    raise ProviderError(*values)
-                raw = bytearray()
-                async for chunk in response.aiter_bytes():
-                    raw.extend(chunk)
-                    if len(raw) > 2_000_000:
-                        raise ProviderError(
-                            502, "invalid_provider_response", "Gemini response exceeded size limit"
+                    delay = max(hint, random.uniform(base / 2, base))
+                    # Never shorten a provider hint to fit our budget; stop instead.
+                    if delay < deadline - time.monotonic():
+                        diagnostics["backoff_ms"] = diagnostics.get("backoff_ms", 0) + int(
+                            delay * 1000
                         )
+                        # Response is already closed before waiting.
+                        await asyncio.sleep(delay)
+                        continue
+                    diagnostics["retry_budget_exhausted"] = 1
+                # No retries for quota, auth, schema, read timeouts or ambiguous transport errors.
+                raise ProviderError(*values)
             try:
                 envelope = json.loads(raw)
                 candidate = envelope["candidates"][0]
