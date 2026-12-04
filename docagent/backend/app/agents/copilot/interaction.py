@@ -1,12 +1,51 @@
 import re
 import unicodedata
 
+from app.agents.guardian.verification import numbers
 from app.agents.shared.base import Specialist
+from app.models.schemas import Evidence
+
+# Same fixed, non-factual text the rewrite path returns for proposed edits.
+PROPOSAL_ANSWER = "Proposed edits are ready for your approval."
 
 
 class InteractionAgent(Specialist):
     name = "interaction"
-    instruction = "Answer the user's document question using supplied passages and exact citations. If the user requests edits, propose suggestions for approval, honoring target_paragraph_id when present. For an unsupported question abstain explicitly with insufficient_evidence=true."
+    instruction = (
+        "Answer the user's document question using supplied passages and exact citations. If "
+        "the user requests edits, propose suggestions for approval, honoring "
+        "target_paragraph_id when present, and write a short answer describing the proposed "
+        "edits that cites the original text they change. For an unsupported question abstain "
+        "explicitly with insufficient_evidence=true."
+    )
+
+    async def run(self, payload):
+        generation = await super().run(payload)
+        data = generation.data
+        if data.suggestions and not data.citations and not data.insufficient_evidence:
+            paragraphs = {
+                p["id"]: p["text"] for p in payload.get("document", {}).get("paragraphs", [])
+            }
+            target = payload.get("target_paragraph_id")
+            if all(_verifiable(s, paragraphs, target) for s in data.suggestions):
+                # A pure edit proposal: cite the exact text the edits change, and answer with
+                # fixed text so no model claim is "verified" by citations the system added.
+                anchors = dict.fromkeys((s.paragraph_id, s.original_text) for s in data.suggestions)
+                data.citations = [Evidence(paragraph_id=p, quote=q) for p, q in anchors]
+                data.answer = PROPOSAL_ANSWER
+        return generation
+
+
+def _verifiable(suggestion, paragraphs, target):
+    """Mirror of the evidence verifier's edit rules (read-only reuse of Guardian's number
+    check): a unique anchor in its paragraph, a real change, in scope, numbers unchanged."""
+    source = paragraphs.get(suggestion.paragraph_id, "")
+    return (
+        source.count(suggestion.original_text) == 1
+        and suggestion.original_text != suggestion.replacement_text
+        and (not target or suggestion.paragraph_id == target)
+        and numbers(suggestion.original_text) == numbers(suggestion.replacement_text)
+    )
 
 
 # Command verbs are closed word forms (imperative, infinitive, -ing, French subjunctive after
