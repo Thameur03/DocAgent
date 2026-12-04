@@ -152,7 +152,7 @@ def test_marker_gate_both_analysis_modes(settings, mode):
     "verdict,expected",
     [
         (
-            VerificationOutput(rejected_suggestion_indexes=[0], reasons=["Changed manager"]),
+            VerificationOutput(rejected_suggestion_indexes=[0], reasons=["Changed relationship"]),
             ["We have"],
         ),
         (VerificationOutput(rejected_suggestion_indexes=[2], reasons=["Invalid index"]), []),
@@ -162,7 +162,7 @@ def test_marker_gate_both_analysis_modes(settings, mode):
     ],
 )
 def test_advanced_semantic_verdict_and_failure(settings, verdict, expected):
-    candidate = AIOutput(suggestions=[edit("Lina", "Ahmed"), edit("We has", "We have")])
+    candidate = AIOutput(suggestions=[edit("manages", "owns"), edit("We has", "We have")])
     provider = MockProvider([AIOutput(), candidate, AIOutput(), verdict, AIOutput()])
     with TestClient(create_app(settings, provider)) as client:
         document, path = create(client, "Lina manages the museum. We has a garden.")

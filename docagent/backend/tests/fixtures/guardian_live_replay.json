@@ -1,0 +1,391 @@
+[
+  {
+    "mode": "fast",
+    "fixture": "dirty",
+    "source": {
+      "id": "doc-610d47ad5211487d91524b501a5e577c",
+      "title": "Synthetic fr dirty",
+      "version": 1,
+      "paragraphs": [
+        {
+          "id": "p1",
+          "text": "Le musée possèdent un jardin."
+        },
+        {
+          "id": "p2",
+          "text": "Le musée A a ouvert au public pour la première fois en 2020."
+        },
+        {
+          "id": "p3",
+          "text": "Le musée A a ouvert au public pour la première fois en 2022."
+        },
+        {
+          "id": "p4",
+          "text": "10 + 20 = 40"
+        },
+        {
+          "id": "p5",
+          "text": "Responsable : à confirmer"
+        },
+        {
+          "id": "p6",
+          "text": "Le musée A prévoit 800 visiteurs en 2027."
+        },
+        {
+          "id": "p7",
+          "text": "Le musée A a accueilli 500 visiteurs en 2025."
+        },
+        {
+          "id": "p8",
+          "text": "Le musée B a ouvert au public pour la première fois en 2022."
+        }
+      ]
+    },
+    "suggestions": [
+      {
+        "paragraph_id": "p1",
+        "original_text": "Le musée possèdent un jardin.",
+        "replacement_text": "Le musée possède un jardin.",
+        "reason": "Accord du verbe « posséder » avec le sujet singulier « Le musée ».",
+        "category": "grammar",
+        "id": "s-d3241f7c1d2a49f195c8470e8cfe5dc3",
+        "status": "pending",
+        "source_version": 1
+      }
+    ],
+    "findings": [
+      {
+        "category": "numerical",
+        "severity": "medium",
+        "title": "Incorrect arithmetic",
+        "explanation": "The left side evaluates to 30.",
+        "evidence": [
+          {
+            "paragraph_id": "p4",
+            "quote": "10 + 20 = 40",
+            "reference_document_id": null
+          }
+        ],
+        "suggested_question": "Please confirm the intended values or missing information.",
+        "id": "f-a9f4d102939c43af8b17bf8dbc5a8e93",
+        "status": "open"
+      },
+      {
+        "category": "missing_information",
+        "severity": "medium",
+        "title": "Missing information",
+        "explanation": "A named field or explicit placeholder is incomplete.",
+        "evidence": [
+          {
+            "paragraph_id": "p5",
+            "quote": "Responsable : à confirmer",
+            "reference_document_id": null
+          }
+        ],
+        "suggested_question": "Please confirm the intended values or missing information.",
+        "id": "f-71d6edaaa5f14d858f8437746dec49e8",
+        "status": "open"
+      },
+      {
+        "category": "contradiction",
+        "severity": "high",
+        "title": "Dates d'ouverture contradictoires pour le musée A",
+        "explanation": "Le document indique deux années différentes pour la première ouverture au public du musée A : 2020 dans p2 et 2022 dans p3.",
+        "evidence": [
+          {
+            "paragraph_id": "p2",
+            "quote": "Le musée A a ouvert au public pour la première fois en 2020.",
+            "reference_document_id": null
+          },
+          {
+            "paragraph_id": "p3",
+            "quote": "Le musée A a ouvert au public pour la première fois en 2022.",
+            "reference_document_id": null
+          }
+        ],
+        "suggested_question": "Quelle est l'année exacte de la première ouverture au public du musée A : 2020 ou 2022 ?",
+        "id": "f-d4a68e46d63f4ada8d3e1053eff69526",
+        "status": "open"
+      }
+    ],
+    "summary": {
+      "overview": "Le document présente des informations sur les musées A et B (dates d'ouverture, fréquentation passée et prévue), mais contient une erreur grammaticale, une contradiction sur la date d'ouverture du musée A, une erreur de calcul et une information manquante concernant le responsable.",
+      "key_points": [
+        "Le musée possède un jardin.",
+        "Le musée A a accueilli 500 visiteurs en 2025 et en prévoit 800 en 2027.",
+        "Le musée B a ouvert au public pour la première fois en 2022."
+      ],
+      "unresolved_issues": [
+        "Contradiction sur l'année d'ouverture du musée A (2020 vs 2022).",
+        "Erreur de calcul dans « 10 + 20 = 40 ».",
+        "Responsable à confirmer."
+      ],
+      "citations": [
+        {
+          "paragraph_id": "p1",
+          "quote": "Le musée possèdent un jardin.",
+          "reference_document_id": null
+        },
+        {
+          "paragraph_id": "p6",
+          "quote": "Le musée A prévoit 800 visiteurs en 2027.",
+          "reference_document_id": null
+        },
+        {
+          "paragraph_id": "p7",
+          "quote": "Le musée A a accueilli 500 visiteurs en 2025.",
+          "reference_document_id": null
+        },
+        {
+          "paragraph_id": "p8",
+          "quote": "Le musée B a ouvert au public pour la première fois en 2022.",
+          "reference_document_id": null
+        }
+      ]
+    }
+  },
+  {
+    "mode": "fast",
+    "fixture": "clean",
+    "source": {
+      "id": "doc-63ccf21dcd214acf85fc342a2a2182e9",
+      "title": "Synthetic fr clean",
+      "version": 1,
+      "paragraphs": [
+        {
+          "id": "p1",
+          "text": "Le musée A a ouvert au public pour la première fois en 2020."
+        },
+        {
+          "id": "p2",
+          "text": "Le musée B a ouvert au public pour la première fois en 2022."
+        },
+        {
+          "id": "p3",
+          "text": "Le musée A a accueilli 500 visiteurs en 2025."
+        },
+        {
+          "id": "p4",
+          "text": "Le musée A prévoit 800 visiteurs en 2027."
+        },
+        {
+          "id": "p5",
+          "text": "Les enfants entrent gratuitement ; les adultes paient 10 euros."
+        },
+        {
+          "id": "p6",
+          "text": "10 + 20 = 30"
+        }
+      ]
+    },
+    "suggestions": [],
+    "findings": [],
+    "summary": {
+      "overview": "Le document présente des informations sur les musées A et B, leurs dates d'ouverture, la fréquentation passée et prévue du musée A, les tarifs d'entrée ainsi qu'un calcul simple.",
+      "key_points": [
+        "Le musée A a ouvert en 2020 et le musée B en 2022.",
+        "Le musée A a accueilli 500 visiteurs en 2025 et en prévoit 800 en 2027.",
+        "L'entrée est gratuite pour les enfants et coûte 10 euros pour les adultes.",
+        "Le calcul 10 + 20 = 30 est exact."
+      ],
+      "unresolved_issues": [],
+      "citations": [
+        {
+          "paragraph_id": "p1",
+          "quote": "Le musée A a ouvert au public pour la première fois en 2020.",
+          "reference_document_id": null
+        },
+        {
+          "paragraph_id": "p2",
+          "quote": "Le musée B a ouvert au public pour la première fois en 2022.",
+          "reference_document_id": null
+        },
+        {
+          "paragraph_id": "p3",
+          "quote": "Le musée A a accueilli 500 visiteurs en 2025.",
+          "reference_document_id": null
+        },
+        {
+          "paragraph_id": "p4",
+          "quote": "Le musée A prévoit 800 visiteurs en 2027.",
+          "reference_document_id": null
+        },
+        {
+          "paragraph_id": "p5",
+          "quote": "Les enfants entrent gratuitement ; les adultes paient 10 euros.",
+          "reference_document_id": null
+        },
+        {
+          "paragraph_id": "p6",
+          "quote": "10 + 20 = 30",
+          "reference_document_id": null
+        }
+      ]
+    }
+  },
+  {
+    "mode": "advanced",
+    "fixture": "dirty",
+    "source": {
+      "id": "doc-ef8ac71aa84848edbbc5f5493f4e90b6",
+      "title": "Synthetic fr dirty",
+      "version": 1,
+      "paragraphs": [
+        {
+          "id": "p1",
+          "text": "Le musée possèdent un jardin."
+        },
+        {
+          "id": "p2",
+          "text": "Le musée A a ouvert au public pour la première fois en 2020."
+        },
+        {
+          "id": "p3",
+          "text": "Le musée A a ouvert au public pour la première fois en 2022."
+        },
+        {
+          "id": "p4",
+          "text": "10 + 20 = 40"
+        },
+        {
+          "id": "p5",
+          "text": "Responsable : à confirmer"
+        },
+        {
+          "id": "p6",
+          "text": "Le musée A prévoit 800 visiteurs en 2027."
+        },
+        {
+          "id": "p7",
+          "text": "Le musée A a accueilli 500 visiteurs en 2025."
+        },
+        {
+          "id": "p8",
+          "text": "Le musée B a ouvert au public pour la première fois en 2022."
+        }
+      ]
+    },
+    "suggestions": [
+      {
+        "paragraph_id": "p1",
+        "original_text": "Le musée possèdent un jardin.",
+        "replacement_text": "Le musée possède un jardin.",
+        "reason": "Accord du verbe avec le sujet singulier « Le musée ».",
+        "category": "grammar",
+        "id": "s-4afe6b0f8f744d2691c8831280e062bd",
+        "status": "pending",
+        "source_version": 1
+      }
+    ],
+    "findings": [
+      {
+        "category": "numerical",
+        "severity": "medium",
+        "title": "Incorrect arithmetic",
+        "explanation": "The left side evaluates to 30.",
+        "evidence": [
+          {
+            "paragraph_id": "p4",
+            "quote": "10 + 20 = 40",
+            "reference_document_id": null
+          }
+        ],
+        "suggested_question": "Please confirm the intended values or missing information.",
+        "id": "f-00c9e14686ec4d0bbcc27060be5cc2b0",
+        "status": "open"
+      },
+      {
+        "category": "missing_information",
+        "severity": "medium",
+        "title": "Missing information",
+        "explanation": "A named field or explicit placeholder is incomplete.",
+        "evidence": [
+          {
+            "paragraph_id": "p5",
+            "quote": "Responsable : à confirmer",
+            "reference_document_id": null
+          }
+        ],
+        "suggested_question": "Please confirm the intended values or missing information.",
+        "id": "f-f24fc99db01e42fd8efe287b143dbe18",
+        "status": "open"
+      },
+      {
+        "category": "contradiction",
+        "severity": "high",
+        "title": "Date d'ouverture contradictoire pour le musée A",
+        "explanation": "Le document indique deux années différentes pour la première ouverture au public du musée A : 2020 dans le paragraphe p2 et 2022 dans le paragraphe p3.",
+        "evidence": [
+          {
+            "paragraph_id": "p2",
+            "quote": "Le musée A a ouvert au public pour la première fois en 2020.",
+            "reference_document_id": null
+          },
+          {
+            "paragraph_id": "p3",
+            "quote": "Le musée A a ouvert au public pour la première fois en 2022.",
+            "reference_document_id": null
+          }
+        ],
+        "suggested_question": "Quelle est l'année exacte de la première ouverture au public du musée A : 2020 ou 2022 ?",
+        "id": "f-570969ab44ac478bbc4e2e5fbf2f0e54",
+        "status": "open"
+      }
+    ],
+    "summary": {
+      "overview": "Le document présente des informations sur les musées A et B, notamment leurs dates d'ouverture, la fréquentation passée et prévue du musée A, la présence d'un jardin, un calcul numérique ainsi que la mention d'un responsable à confirmer.",
+      "key_points": [
+        "Le musée possède un jardin.",
+        "Le musée A a accueilli 500 visiteurs en 2025 et prévoit 800 visiteurs en 2027.",
+        "Le musée B a ouvert au public pour la première fois en 2022."
+      ],
+      "unresolved_issues": [
+        "Contradiction sur l'année de première ouverture au public du musée A : 2020 selon le paragraphe p2, contre 2022 selon le paragraphe p3.",
+        "Erreur de calcul dans le paragraphe p4 : « 10 + 20 = 40 ».",
+        "Information manquante dans le paragraphe p5 : le nom du responsable reste « à confirmer »."
+      ],
+      "citations": [
+        {
+          "paragraph_id": "p1",
+          "quote": "Le musée possèdent un jardin.",
+          "reference_document_id": null
+        },
+        {
+          "paragraph_id": "p2",
+          "quote": "Le musée A a ouvert au public pour la première fois en 2020.",
+          "reference_document_id": null
+        },
+        {
+          "paragraph_id": "p3",
+          "quote": "Le musée A a ouvert au public pour la première fois en 2022.",
+          "reference_document_id": null
+        },
+        {
+          "paragraph_id": "p4",
+          "quote": "10 + 20 = 40",
+          "reference_document_id": null
+        },
+        {
+          "paragraph_id": "p5",
+          "quote": "Responsable : à confirmer",
+          "reference_document_id": null
+        },
+        {
+          "paragraph_id": "p6",
+          "quote": "Le musée A prévoit 800 visiteurs en 2027.",
+          "reference_document_id": null
+        },
+        {
+          "paragraph_id": "p7",
+          "quote": "Le musée A a accueilli 500 visiteurs en 2025.",
+          "reference_document_id": null
+        },
+        {
+          "paragraph_id": "p8",
+          "quote": "Le musée B a ouvert au public pour la première fois en 2022.",
+          "reference_document_id": null
+        }
+      ]
+    }
+  }
+]

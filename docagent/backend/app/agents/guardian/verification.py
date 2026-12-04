@@ -1,6 +1,12 @@
 import re
 from collections import Counter
 
+from app.agents.guardian.grounding import (
+    entity_order_changed,
+    state_signature,
+    unit_signature,
+    unsupported_markers,
+)
 from app.models.schemas import AIOutput, Evidence, Summary
 
 # Keep signs, order, separators and explicit percentage/currency symbols.
@@ -45,6 +51,17 @@ def meaning_signature(text):
     aliases = {"n't": "not", "cannot": "not", "peut être": "peut-être"}
     return tuple(
         aliases.get(match.group(), match.group()) for match in _MEANING_MARKERS.finditer(normalized)
+    )
+
+
+def _supported_claim(text, quotes, citations):
+    # Source paragraph identifiers are metadata, not quantitative assertions.
+    for citation in citations:
+        if re.fullmatch(r"p\d+", citation.paragraph_id):
+            text = re.sub(r"(?<!\w)" + re.escape(citation.paragraph_id) + r"(?!\w)", "", text)
+    cited_tokens = {token for quote in quotes for token in numeric_signature(quote)}
+    return set(numeric_signature(text)).issubset(cited_tokens) and not unsupported_markers(
+        text, quotes
     )
 
 
@@ -112,6 +129,15 @@ class EvidenceVerifier:
             if meaning_signature(source) != meaning_signature(proposed):
                 rejected.append("changed_meaning_markers")
                 continue
+            if entity_order_changed(source, proposed):
+                rejected.append("changed_entity_markers")
+                continue
+            if state_signature(source) != state_signature(proposed):
+                rejected.append("changed_state_markers")
+                continue
+            if unit_signature(source) != unit_signature(proposed):
+                rejected.append("changed_unit_markers")
+                continue
             if any(
                 start < old_end and old_start < end
                 for old_start, old_end in spans.get(item.paragraph_id, [])
@@ -156,6 +182,9 @@ class EvidenceVerifier:
             if not set(numeric_signature(fact.statement)).issubset(cited_tokens):
                 rejected.append("unsupported_fact_numeric_claim")
                 continue
+            if unsupported_markers(fact.statement, [e.quote for e in fact.evidence]):
+                rejected.append("unsupported_fact_markers")
+                continue
             key = (
                 fact.statement.strip(),
                 frozenset(
@@ -170,6 +199,56 @@ class EvidenceVerifier:
             if not summary.citations or not all(self.valid(e) for e in summary.citations):
                 result.summary = Summary()
                 rejected.append("unsupported_summary_evidence")
+            else:
+                # Keep independently supported fields instead of discarding an entire summary.
+                quotes = [e.quote for e in summary.citations]
+
+                def supported(text):
+                    return _supported_claim(text, quotes, summary.citations)
+
+                if not supported(summary.overview):
+                    result.summary.overview = ""
+                    rejected.append("unsupported_summary_claim")
+                for field in ("key_points", "unresolved_issues"):
+                    items = getattr(summary, field)
+                    kept = [item for item in items if supported(item)]
+                    if len(kept) != len(items):
+                        rejected.append("unsupported_summary_claim")
+                    setattr(result.summary, field, kept)
+                # A summary can omit evidence for issues that the findings panel
+                # already reports. Rebuild its issue list from validated findings,
+                # rather than guessing which citations support a free-form claim.
+                if (
+                    summary.unresolved_issues
+                    and result.findings
+                    and (
+                        len(result.summary.unresolved_issues) != len(summary.unresolved_issues)
+                        or any(
+                            e not in summary.citations for f in result.findings for e in f.evidence
+                        )
+                    )
+                ):
+                    issues, citations = [], list(summary.citations)
+                    for finding in result.findings:
+                        extra = [e for e in finding.evidence if e not in citations]
+                        if len(citations) + len(extra) > 50 or len(issues) >= 30:
+                            continue
+                        if not _supported_claim(
+                            finding.title, [e.quote for e in finding.evidence], finding.evidence
+                        ):
+                            continue
+                        if finding.title not in issues:
+                            issues.append(finding.title)
+                        citations.extend(e for e in extra if e not in citations)
+                    result.summary.unresolved_issues = issues
+                    result.summary.citations = citations
+                    rejected.append("summary_issues_rebuilt_from_findings")
+                if not (
+                    result.summary.overview
+                    or result.summary.key_points
+                    or result.summary.unresolved_issues
+                ):
+                    result.summary = Summary()
         if output.insufficient_evidence:
             # Do not pass an unsupported factual claim through an abstention flag.
             result.answer = "The supplied document and references do not contain enough evidence to answer this question."
@@ -182,6 +261,12 @@ class EvidenceVerifier:
                 result.answer = ""
                 result.citations = []
                 rejected.append("unsupported_answer_evidence")
+            elif not _supported_claim(
+                output.answer, [e.quote for e in output.citations], output.citations
+            ):
+                result.answer = ""
+                result.citations = []
+                rejected.append("unsupported_answer_claim")
         elif output.citations and not all(self.valid(e) for e in output.citations):
             result.citations = []
             rejected.append("unsupported_answer_evidence")

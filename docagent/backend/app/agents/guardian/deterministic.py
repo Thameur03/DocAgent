@@ -16,6 +16,19 @@ EQUATION = re.compile(
     rf"({SIGNED})\s*=\s*({SIGNED})\s*[.!]?\s*",
     re.I,
 )
+# Only recognize explicit total statements with a complete binary equation.
+# Avoid arbitrary embedded matches (e.g. quoted expressions or chained arithmetic).
+TOTAL_EQUATION = re.compile(
+    rf"\s*(?:our total (?:was|is)|le total (?:était|est)(?: de)?)\s+"
+    rf"({SIGNED})\s*([+*×/÷−-])\s*({SIGNED})\s*=\s*({SIGNED})"
+    rf"(?:\s+(?:euros?|dollars?|dinars?))?\s*[.!]?\s*",
+    re.I,
+)
+SUBSET = re.compile(
+    r"\b(?:of that amount|of which|included in|including|part of|subset|dont|y compris|"
+    r"inclus(?:e|es|s)? dans|compris(?:e|es|s)? dans)\b",
+    re.I,
+)
 CURRENCY = r"(?:euros?\b|EUR\b|€|USD\b|dollars?\b|\$)"
 AMOUNT = re.compile(
     rf"(?<![\w.,+\-−])(?:([+\-−]?)\s*({CURRENCY})\s*({SIGNED})|"
@@ -161,7 +174,7 @@ def check_document(document):
                 "A named field or explicit placeholder is incomplete.",
                 [paragraph],
             )
-        match = EQUATION.fullmatch(text)
+        match = EQUATION.fullmatch(text) or TOTAL_EQUATION.fullmatch(text)
         if match:
             a, symbol, b, expected = match.groups()
             left, right, claimed = map(_value, (a, b, expected))
@@ -213,7 +226,10 @@ def check_document(document):
                 items = previous[start:]
                 if any(not CONTINUATION.match(p.text) for p in items[1:]):
                     continue
-                if any(len(p.text) > 10_000 or QUALIFIER.search(p.text) for p in items):
+                if any(
+                    len(p.text) > 10_000 or QUALIFIER.search(p.text) or SUBSET.search(p.text)
+                    for p in items
+                ):
                     continue
                 amounts_by_line = [_amounts(p.text) for p in items]
                 if not totals or len(totals) != 1 or any(a is None for a in amounts_by_line):

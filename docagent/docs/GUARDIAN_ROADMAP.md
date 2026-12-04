@@ -213,3 +213,41 @@ RUN_GEMINI_SMOKE=0 .venv/bin/python -m pytest -q -m 'not live'
 | G5 | Snapshot: 193 passed, 1 deselected (36 new cases); local pending | Pending | Lexical guard limitations, live semantic evaluation, fast-mode trade-off |
 
 No API keys, private documents, or production data belong in this roadmap.
+
+## G5.1 — Reliability quality gate (2026-12-04)
+
+Audited user checkout `de2ef62` (Guardian). Baseline independent audit: 8/19
+adversarial checks, 11/11 offline API lifecycle checks. Real synthetic French
+fixture: Fast 4/4 intended issues (8.17 s, 3,947 tokens), Advanced 4/4
+(24.26 s, 16,870 tokens); Fast clean 0 findings/edits, Advanced clean blocked
+by provider quota (429). These small tests are not general accuracy estimates.
+
+Hardening scope:
+- Preserve capitalized entity/label order, explicit state markers and recognized
+  measurement units during edits. Allow tested equivalent unit spellings.
+- Block unsupported numeric/state/unit claims in cited answers and summaries;
+  filter facts for additional state/unit markers. Retain supported summary fields.
+- If unresolved summary issues lack numerical grounding or omit finding evidence,
+  rebuild the issue list from validated finding titles and exact evidence; report
+  a partial result. This is pooled summary-level evidence, not per-claim entailment.
+- Recognize explicit bilingual total equations; avoid known subset double counting.
+- Preserve the unchanged 19-case audit in `backend/evaluation/guardian_audit.py`;
+  replay three successful real synthetic responses in `tests/fixtures/`.
+
+Remaining risks: lexical heuristics can overblock harmless rewrites and miss
+implicit or arbitrary factual changes, lowercase names, unrecognized units,
+relationships and scope. Numeric presence in pooled citations does not prove
+correct entity/value associations. Semantic verification is still fallible and
+Fast mode does not invoke the separate semantic reviewer. Two router failures
+are Copilot-owned. More diverse live evaluation and integration remain required.
+No new provider calls; replay is not a live accuracy measurement.
+
+Reproduce from `docagent/backend`:
+
+```bash
+RUN_GEMINI_SMOKE=0 .venv/bin/python -m pytest -q -m 'not live'
+.venv/bin/python evaluation/guardian_audit.py > ~/DOCAGENT_OFFLINE_AFTER_G51.json
+```
+
+G5.1 local installation and publication pending. Do not start new features until
+reviewing the independent audit, remaining failures and integrated user workflow.
