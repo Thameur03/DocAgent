@@ -5,6 +5,7 @@ abstains. Currency codes and English comma grouping are deliberately explicit.
 """
 
 import re
+from dataclasses import dataclass
 from decimal import Decimal
 from fractions import Fraction
 
@@ -94,31 +95,59 @@ def _distinct(labels):
     return len(set(normalized)) == len(normalized)
 
 
-def _sum_result(values, stated, unit, title):
+@dataclass(frozen=True)
+class BusinessCalculation:
+    kind: str
+    title: str
+    actual: Fraction
+    reported: Fraction
+    unit: str
+    expression: str
+    tolerance: Fraction = Fraction(0)
+
+    @property
+    def inconsistent(self):
+        return abs(self.actual - self.reported) > self.tolerance
+
+    def explanation(self):
+        if self.kind == "profit":
+            return f"Revenue minus total expenses is {_show(self.actual)} {self.unit}, not the stated {_show(self.reported)} {self.unit}."
+        if self.kind in {"maintenance_rate", "visitor_rate"}:
+            return f"{self.expression} represents {_show(self.actual)}%, not the stated {_show(self.reported)}%."
+        return f"The listed amounts sum to {_show(self.actual)} {self.unit}, not the stated {_show(self.reported)} {self.unit}."
+
+    def answer(self):
+        separator = "" if self.unit == "%" else " "
+        value = f"{_show(self.actual)}{separator}{self.unit}"
+        stated = f"{_show(self.reported)}{separator}{self.unit}"
+        expression = self.expression.replace(" out of ", " / ") + " × 100" if self.unit == "%" else self.expression
+        if self.inconsistent:
+            return f"Calculated from the document: {expression} = {value}. The document reports {stated}, which is inconsistent."
+        return f"Calculated from the document: {expression} = {value}. The reported value of {stated} is consistent with this calculation (at its stated precision)."
+
+
+def _sum_result(values, stated, unit, title, kind):
     numbers = [_value(n) for n in [*values, stated]]
     if any(n is None for n in numbers):
         return None
-    total, claimed = sum(numbers[:-1]), numbers[-1]
-    if total != claimed:
-        return (
-            title,
-            f"The listed amounts sum to {_show(total)} {unit}, not the stated {_show(claimed)} {unit}.",
-        )
-    return None
+    return BusinessCalculation(kind, title, sum(numbers[:-1]), numbers[-1], unit, " + ".join(_show(n) for n in numbers[:-1]))
 
 
 def check_business_arithmetic(text):
-    """Return one (title, explanation) for a provable mismatch, else None.
+    """Return only proven mismatches for Guardian; share the same proof with chat."""
+    result = calculate_business_arithmetic(text)
+    return (result.title, result.explanation()) if result and result.inconsistent else None
 
-    A None result is not evidence that arbitrary prose is correct.
-    """
+
+def calculate_business_arithmetic(text):
+    """Return a bounded calculation, including correct totals, or abstain."""
     if len(text) > 10_000:
         return None
     text = " ".join(text.split())
     if match := _BRANCH_TOTAL.fullmatch(text):
         rows = _items(match[1], _BRANCH)
         if rows and _distinct([r[0] for r in rows]) and rows[0][2].lower() == "solar panels":
-            return _sum_result([r[1] for r in rows], match[2], "solar panels", "Inconsistent panel total")
+            return _sum_result([r[1] for r in rows], match[2], "solar panels", "Inconsistent panel total", "panels")
     if match := _GALLERY_TOTAL.fullmatch(text):
         rows = _items(match[1], _GALLERY)
         if (
@@ -126,7 +155,7 @@ def check_business_arithmetic(text):
             and re.match(r"the \w+ gallery displays ", match[1], re.I)
             and _distinct([r[0] for r in rows])
         ):
-            return _sum_result([r[1] for r in rows], match[2], "objects", "Inconsistent object total")
+            return _sum_result([r[1] for r in rows], match[2], "objects", "Inconsistent object total", "objects")
     if match := _EXPENSE_TOTAL.fullmatch(text):
         rows = _items(match[1], _EXPENSE)
         if (
@@ -134,7 +163,7 @@ def check_business_arithmetic(text):
             and _distinct([r[0] for r in rows])
             and all(r[2].upper() == match[3].upper() for r in rows)
         ):
-            return _sum_result([r[1] for r in rows], match[2], match[3].upper(), "Inconsistent expense total")
+            return _sum_result([r[1] for r in rows], match[2], match[3].upper(), "Inconsistent expense total", "expenses")
     if match := _BUDGET_TOTAL.fullmatch(text):
         rows = _items(match[1], _BUDGET)
         if (
@@ -142,22 +171,20 @@ def check_business_arithmetic(text):
             and _distinct([r[2] for r in rows])
             and all(r[1].upper() == match[3].upper() for r in rows)
         ):
-            return _sum_result([r[0] for r in rows], match[2], match[3].upper(), "Inconsistent budget total")
+            return _sum_result([r[0] for r in rows], match[2], match[3].upper(), "Inconsistent budget total", "budget")
     if match := _PROFIT.fullmatch(text):
         revenue, currency1, expenses, currency2, profit, currency3 = match.groups()
         if len({currency1.upper(), currency2.upper(), currency3.upper()}) == 1:
             r, e, p = map(_value, (revenue, expenses, profit))
-            if None not in (r, e, p) and r - e != p:
-                return (
-                    "Inconsistent net profit",
-                    f"Revenue minus total expenses is {_show(r - e)} {currency1.upper()}, "
-                    f"not the stated {_show(p)} {currency1.upper()}.",
-                )
+            if None not in (r, e, p):
+                return BusinessCalculation("profit", "Inconsistent net profit", r - e, p, currency1.upper(), f"{_show(r)} - {_show(e)}")
     match = _MAINTENANCE.fullmatch(text)
     if match:
         numerator, denominator, percent = match.groups()
+        kind = "maintenance_rate"
     elif match := _VISITOR_RATE.fullmatch(text):
         denominator, numerator, percent = match.groups()
+        kind = "visitor_rate"
     else:
         return None
     n, d, p = map(_value, (numerator, denominator, percent))
@@ -165,9 +192,4 @@ def check_business_arithmetic(text):
         return None
     actual = n * 100 / d
     precision = len(percent.split(".")[1]) if "." in percent else 0
-    if abs(actual - p) > Fraction(1, 2 * 10**precision):
-        return (
-            "Inconsistent percentage",
-            f"{_show(n)} out of {_show(d)} represents {_show(actual)}%, not the stated {_show(p)}%.",
-        )
-    return None
+    return BusinessCalculation(kind, "Inconsistent percentage", actual, p, "%", f"{_show(n)} out of {_show(d)}", Fraction(1, 2 * 10**precision))

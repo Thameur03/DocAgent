@@ -49,7 +49,7 @@ async def interact(document_id, request, owner, message, paragraph_id, source_ve
         owner, document, task=task, request=message, target=target
     )
     if failures:
-        await run_in_threadpool(request.app.state.db.save_analysis, owner, result)
+        await run_in_threadpool(request.app.state.db.save_analysis, owner, result, full_review=task == "analysis" and target is None)
         raise failures[0]
     if task == "rewrite":
         answer = (
@@ -67,7 +67,7 @@ async def interact(document_id, request, owner, message, paragraph_id, source_ve
     else:
         answer, citations = output.answer, output.citations
     if not answer:
-        await run_in_threadpool(request.app.state.db.save_analysis, owner, result)
+        await run_in_threadpool(request.app.state.db.save_analysis, owner, result, full_review=task == "analysis" and target is None)
         raise AppError(
             502,
             "unverified_answer",
@@ -76,7 +76,7 @@ async def interact(document_id, request, owner, message, paragraph_id, source_ve
     response = ChatResponse(
         answer=answer, suggestions=result.suggestions, findings=result.findings, citations=citations
     )
-    await run_in_threadpool(request.app.state.db.save_analysis, owner, result, message, response)
+    await run_in_threadpool(request.app.state.db.save_analysis, owner, result, message, response, full_review=task == "analysis" and target is None)
     return response
 
 
@@ -108,7 +108,7 @@ async def summary(
     result, _, failures = await request.app.state.orchestrator.execute(
         owner, document, task="summary"
     )
-    await run_in_threadpool(request.app.state.db.save_analysis, owner, result)
+    await run_in_threadpool(request.app.state.db.save_analysis, owner, result, full_review=False)
     if failures:
         raise failures[0]
     if not result.summary.overview:

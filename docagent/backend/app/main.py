@@ -9,6 +9,7 @@ from starlette.responses import JSONResponse
 
 from app.agents.orchestrator import Orchestrator
 from app.api.intelligence import router as intelligence_router
+from app.api.memory_book import router as memory_book_router
 from app.api.routes import router
 from app.core.config import Settings
 from app.core.database import Database
@@ -109,6 +110,7 @@ def create_app(settings: Settings | None = None, provider=None) -> FastAPI:
 
     app.include_router(router)
     app.include_router(intelligence_router)
+    app.include_router(memory_book_router)
     install_workspace(app)
     return app
 

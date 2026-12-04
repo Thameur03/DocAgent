@@ -4,10 +4,11 @@ from contextlib import asynccontextmanager
 
 from starlette.concurrency import run_in_threadpool
 
-from app.agents.copilot.correction import CorrectionAgent
+from app.agents.copilot.correction import CorrectionAgent, NoteCorrectionAgent
 from app.agents.copilot.interaction import InteractionAgent
 from app.agents.copilot.research import ResearchAgent
 from app.agents.copilot.summary import SummaryAgent
+from app.agents.copilot.verified_questions import is_read_only_question, verified_question
 from app.agents.guardian.analysis import AnalysisAgent
 from app.agents.guardian.batch_review import BatchSemanticReviewer, ReviewBatch
 from app.agents.guardian.coherence import CoherenceAgent
@@ -36,11 +37,11 @@ class Orchestrator:
         finally:
             self.active -= 1
 
-    async def execute(self, owner, document, mode="fast", task="analysis", request="", target=None):
+    async def execute(self, owner, document, mode="fast", task="analysis", request="", target=None, *, transient=False):
         async with self.capacity():
-            return await self._execute(owner, document, mode, task, request, target)
+            return await self._execute(owner, document, mode, task, request, target, transient=transient)
 
-    async def _execute(self, owner, document, mode, task, request, target):
+    async def _execute(self, owner, document, mode, task, request, target, *, transient=False):
         total_budget = (
             self.settings.guardian_advanced_timeout_seconds
             if mode == "advanced"
@@ -53,11 +54,27 @@ class Orchestrator:
         )
         if target and target not in {p.id for p in document.paragraphs}:
             raise AppError(404, "paragraph_not_found", "Target paragraph does not exist")
-        await run_in_threadpool(self.database.check_ai_capacity, owner, document.id)
+        if transient and (task != "rewrite" or not target):
+            raise ValueError("Transient execution is limited to targeted rewrites")
+        if not transient:
+            await run_in_threadpool(self.database.check_ai_capacity, owner, document.id)
+        # Direct source-only answers bypass both generation and semantic review:
+        # the proof engine, not another model, establishes their arithmetic.
+        if task == "interaction":
+            local = verified_question(document, request, target)
+            if local is not None:
+                return Analysis(
+                    analysis_id=uid("analysis"), document_id=document.id,
+                    source_version=document.version, status="completed", suggestions=[],
+                    findings=[], summary=Summary(), agent_runs=[AgentRun(
+                        agent="verified_arithmetic", status="completed", duration_ms=0,
+                        details="Source-only calculation or explicit abstention; no provider call",
+                    )],
+                ), local, []
         runs, failures = [], []
         started = time.monotonic()
         query = request or " ".join(p.text for p in document.paragraphs)[:8000]
-        refs = await run_in_threadpool(ResearchAgent(self.database).run, owner, document.id, query)
+        refs = [] if transient else await run_in_threadpool(ResearchAgent(self.database).run, owner, document.id, query)
         runs.append(
             AgentRun(
                 agent="research",
@@ -74,6 +91,8 @@ class Orchestrator:
             "strict_review": strict,
         }
         verifier = EvidenceVerifier(document, refs)
+        if task == "interaction":
+            payload["trusted_calculations"] = [f.model_dump() for f in verifier.calculations if f.category == "numerical"]
 
         async def invoke(agent, data=payload):
             start = time.monotonic()
@@ -231,7 +250,7 @@ class Orchestrator:
         else:
             agent_type = {
                 "analysis": ConsolidatedAgent,
-                "rewrite": CorrectionAgent,
+                "rewrite": NoteCorrectionAgent if transient else CorrectionAgent,
                 "summary": SummaryAgent,
                 "interaction": InteractionAgent,
             }[task]
@@ -245,6 +264,9 @@ class Orchestrator:
             output.suggestions = []
             output.findings = []
         elif task == "rewrite":
+            output.findings = []
+        elif task == "interaction" and is_read_only_question(request):
+            output.suggestions = []
             output.findings = []
 
         started = time.monotonic()

@@ -7,6 +7,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from app.agents.guardian.cardinality import cardinality_changed
+from app.agents.guardian.deterministic import check_document
 from app.core.config import Settings
 from app.core.errors import AppError
 from app.models.schemas import Analysis, Document, Reference, Revision
@@ -85,6 +86,65 @@ CREATE INDEX IF NOT EXISTS chunks_reference ON reference_chunks(reference_id);
 """
 
 
+def _evidence_key(item):
+    return tuple(sorted((e.get("reference_document_id") or "", e["paragraph_id"], " ".join(e["quote"].split())) for e in item["evidence"]))
+
+
+_MONTH = r"(?:January|February|March|April|May|June|July|August|September|October|November|December)"
+_FULL_DATE = re.compile(
+    rf"\b(?:\d{{1,2}}\s+{_MONTH}\s+\d{{4}}|{_MONTH}\s+\d{{1,2}},?\s+\d{{4}}|\d{{4}}-\d{{2}}-\d{{2}})\b",
+    re.IGNORECASE,
+)
+_DATE_CONFLICT = {"contradictory", "conflicting", "inconsistent", "incompatible", "contradiction", "conflict", "mismatch"}
+_DATE_GENERIC = _DATE_CONFLICT | {"a", "an", "the", "of", "for", "in", "and", "on", "date", "dates", "between", "different", "official"}
+
+
+def _same_date_conflict(left, right, a, b):
+    # A model can label the same date conflict as temporal or contradiction.
+    # Require identical anchored evidence, two distinct explicit dates, and a
+    # common specific subject (one normalized title must contain the other).
+    categories = {"contradiction", "temporal", "factual"}
+    if left["category"] not in categories or right["category"] not in categories or a != b:
+        return False
+    dates = {m.group().casefold() for e in a for m in _FULL_DATE.finditer(e[2])}
+    if len(dates) < 2:
+        return False
+    words = [set(re.findall(r"[^\W_]+", item["title"].casefold())) for item in (left, right)]
+    if not all(w & _DATE_CONFLICT and w & {"date", "dates"} for w in words):
+        return False
+    first, second = (w - _DATE_GENERIC for w in words)
+    return bool(first and second and (first <= second or second <= first))
+
+
+def _same_finding(left, right):
+    a, b = _evidence_key(left), _evidence_key(right)
+    if _same_date_conflict(left, right, a, b):
+        return True
+    if left["category"] != right["category"]:
+        return False
+    if left["category"] == "missing_information":
+        return a == b
+    if left["category"] == "contradiction":
+        # Avoid merging unrelated claims sharing a large quotation. For paraphrased
+        # titles, require a shared subject word or two anchored numeric quotations.
+        generic = {"a", "an", "the", "of", "for", "in", "and", "on", "contradictory", "conflicting", "inconsistent", "contradiction", "conflict", "dates", "date", "year", "years", "information", "claims"}
+        def title_words(item):
+            return set(re.findall(r"[^\W_]+", item["title"].casefold())) - generic
+        if a == b and (left["title"].casefold() == right["title"].casefold() or title_words(left) & title_words(right)):
+            return True
+        return len(a) == len(b) == 2 and all(
+            x[:2] == y[:2] and (x[2] in y[2] or y[2] in x[2])
+            and re.findall(r"\d+", x[2]) == re.findall(r"\d+", y[2])
+            and bool(re.findall(r"\d+", x[2]))
+            for x, y in zip(a, b)
+        )
+    return a == b and left["title"].casefold() == right["title"].casefold()
+
+
+def _same_suggestion(left, right):
+    return all(left[k] == right[k] for k in ("paragraph_id", "original_text", "replacement_text"))
+
+
 class Database:
     def __init__(self, settings: Settings):
         self.settings = settings
@@ -95,7 +155,106 @@ class Database:
         with self.connect() as db:
             db.execute("PRAGMA journal_mode=WAL")
             db.executescript(DDL)
-            db.execute("PRAGMA user_version=1")
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute("PRAGMA user_version").fetchone()[0] < 2:
+                self._migrate_result_lifecycle(db)
+                db.execute("PRAGMA user_version=2")
+            if db.execute("PRAGMA user_version").fetchone()[0] < 3:
+                self._migrate_date_conflicts(db)
+                db.execute("PRAGMA user_version=3")
+
+    def _migrate_date_conflicts(self, db):
+        # Existing v2 databases may contain duplicate date conflicts. Prefer
+        # explicit human decisions, then the newest open result. Keep all rows.
+        for row in db.execute("SELECT id, version FROM documents").fetchall():
+            kept = []
+            for record in self._current_items(db, "findings", row["id"], row["version"]):
+                item = json.loads(record["payload"])
+                if item["status"] == "open" and any(
+                    _same_date_conflict(item, other, _evidence_key(item), _evidence_key(other))
+                    for other in kept
+                ):
+                    self._retire(db, "findings", record["id"])
+                else:
+                    kept.append(item)
+
+    def _migrate_result_lifecycle(self, db):
+        # Existing records have no explicit lifecycle metadata. Preserve every row,
+        # but quarantine legacy pending edits until the upgraded verifier reruns.
+        for table in ("suggestions", "findings"):
+            columns = {r["name"] for r in db.execute(f"PRAGMA table_info({table})")}
+            if "superseded" not in columns:
+                db.execute(f"ALTER TABLE {table} ADD COLUMN superseded INTEGER NOT NULL DEFAULT 0")
+        db.execute("UPDATE suggestions SET superseded=1 WHERE json_extract(payload,'$.status')='pending'")
+        for row in db.execute("SELECT * FROM documents").fetchall():
+            document = self._snapshot(db, row)
+            proven = [f.model_dump() for f in check_document(document) if f.category == "numerical"]
+            kept = []
+            for record in self._current_items(db, "findings", row["id"], row["version"]):
+                item = json.loads(record["payload"])
+                if item["status"] != "open":
+                    kept.append(item)
+                    continue
+                # A legacy numerical finding is no longer trusted unless its full
+                # explanation and evidence match the new independent proof.
+                exact_proof = any(all(item[k] == v for k, v in f.items()) for f in proven)
+                if (item["category"] == "numerical" and not exact_proof) or any(
+                    _same_finding(item, other) for other in kept
+                ):
+                    self._retire(db, "findings", record["id"])
+                else:
+                    kept.append(item)
+
+    @staticmethod
+    def _retire(db, table, item_id):
+        db.execute(f"UPDATE {table} SET superseded=1 WHERE id=?", (item_id,))
+
+    @staticmethod
+    def _current_items(db, table, document_id, version):
+        return db.execute(
+            f"""SELECT i.* FROM {table} i JOIN analyses a ON a.id=i.analysis_id
+            WHERE i.document_id=? AND a.source_version=? AND i.superseded=0
+            ORDER BY (json_extract(i.payload,'$.status') IN ('pending','open')) ASC, i.rowid DESC""",
+            (document_id, version),
+        ).fetchall()
+
+    def _store_results(self, db, result, table, values, full_review):
+        pending = "pending" if table == "suggestions" else "open"
+        same = _same_suggestion if table == "suggestions" else _same_finding
+        prior = [(r, json.loads(r["payload"])) for r in self._current_items(
+            db, table, result.document_id, result.source_version
+        )]
+        # A full successful analysis replaces earlier proposals, even if some
+        # candidates were filtered. A provider outage does not withdraw them.
+        generated_edits = result.status == "completed" or any(
+            r.agent in {"consolidated_analysis", "correction"} and r.status == "completed"
+            for r in result.agent_runs
+        )
+        replace_prior = full_review and (
+            generated_edits if table == "suggestions" else result.status == "completed"
+        )
+        if replace_prior:
+            for record, item in prior:
+                if item["status"] == pending:
+                    self._retire(db, table, record["id"])
+        visible = []
+        for value in values:
+            item = value.model_dump()
+            matches = [(record, other) for record, other in prior if same(item, other)]
+            # Never resurrect an explicit human decision in the same revision.
+            blocked = any(other["status"] != pending for _, other in matches) or any(
+                same(item, other.model_dump()) for other in visible
+            )
+            if not blocked:
+                for record, other in matches:
+                    if other["status"] == pending:
+                        self._retire(db, table, record["id"])
+                visible.append(value)
+            db.execute(
+                f"INSERT INTO {table}(id,document_id,analysis_id,payload,superseded) VALUES (?,?,?,?,?)",
+                (value.id, result.document_id, result.analysis_id, value.model_dump_json(), int(blocked)),
+            )
+        return visible
 
     @contextmanager
     def connect(self, write=False):
@@ -228,7 +387,7 @@ class Database:
             if count >= self.settings.max_analyses_per_document:
                 raise AppError(429, "analysis_limit", "Analysis history limit reached")
 
-    def save_analysis(self, owner, result: Analysis, message=None, response=None):
+    def save_analysis(self, owner, result: Analysis, message=None, response=None, *, full_review=True):
         with self.connect(write=True) as db:
             row = self._owned(db, owner, result.document_id)
             self.check_version(row, result.source_version)
@@ -247,17 +406,8 @@ class Database:
                     now(),
                 ),
             )
-            for table, values in (
-                ("suggestions", result.suggestions),
-                ("findings", result.findings),
-            ):
-                db.executemany(
-                    f"INSERT INTO {table} VALUES (?,?,?,?)",
-                    [
-                        (v.id, result.document_id, result.analysis_id, v.model_dump_json())
-                        for v in values
-                    ],
-                )
+            visible_suggestions = self._store_results(db, result, "suggestions", result.suggestions, full_review)
+            visible_findings = self._store_results(db, result, "findings", result.findings, full_review)
             db.executemany(
                 "INSERT INTO agent_runs(analysis_id,payload) VALUES (?,?)",
                 [(result.analysis_id, run.model_dump_json()) for run in result.agent_runs],
@@ -275,22 +425,42 @@ class Database:
                         result.document_id,
                         result.source_version,
                         message,
-                        response.model_dump_json(),
+                        response.model_copy(update={"suggestions": visible_suggestions, "findings": visible_findings}).model_dump_json(),
                         now(),
                     ),
                 )
 
-    def items(self, owner, document_id, table):
+        # Update outgoing response objects only after the transaction commits.
+        result.suggestions = visible_suggestions
+        result.findings = visible_findings
+        if response is not None:
+            response.suggestions = visible_suggestions
+            response.findings = visible_findings
+
+    def items(self, owner, document_id, table, include_history=False):
         assert table in {"suggestions", "findings"}
         with self.connect() as db:
-            self._owned(db, owner, document_id)
-            return [
-                json.loads(r[0])
-                for r in db.execute(
-                    f"SELECT payload FROM {table} WHERE document_id=? ORDER BY rowid",
-                    (document_id,),
-                )
-            ]
+            db.execute("BEGIN")  # One read snapshot for revision and results.
+            row = self._owned(db, owner, document_id)
+            values = []
+            for record in db.execute(
+                f"""SELECT i.payload,i.superseded,a.source_version FROM {table} i
+                JOIN analyses a ON a.id=i.analysis_id WHERE i.document_id=? ORDER BY i.rowid""",
+                (document_id,),
+            ):
+                item = json.loads(record["payload"])
+                inactive = record["superseded"] or record["source_version"] != row["version"]
+                if inactive and item["status"] in {"pending", "open"}:
+                    if include_history:
+                        item["status"] = "superseded"
+                    else:
+                        continue
+                if not include_history and (record["superseded"] or (
+                    table == "findings" and record["source_version"] != row["version"]
+                )):
+                    continue
+                values.append(item)
+            return values
 
     def decide_suggestion(self, owner, suggestion_id, decision, expected_version):
         with self.connect(write=True) as db:
@@ -305,6 +475,8 @@ class Database:
             suggestion = json.loads(item["payload"])
             if suggestion["status"] != "pending":
                 raise AppError(409, "already_decided", "Suggestion already has a decision")
+            if item["superseded"]:
+                raise AppError(409, "superseded_result", "This proposal was superseded; review the current analysis")
             if decision == "accepted":
                 self.check_version(row, suggestion["source_version"])
                 paragraph = db.execute(
@@ -352,6 +524,12 @@ class Database:
             if item is None:
                 raise AppError(404, "not_found", "Finding not found")
             finding = json.loads(item["payload"])
+            if item["superseded"]:
+                raise AppError(409, "superseded_result", "This finding was superseded; review the current analysis")
+            if status == "open":
+                current = self._owned(db, owner, item["document_id"])
+                version = db.execute("SELECT source_version FROM analyses WHERE id=?", (item["analysis_id"],)).fetchone()[0]
+                self.check_version(current, version)
             finding["status"] = status
             db.execute(
                 "UPDATE findings SET payload=? WHERE id=?", (json.dumps(finding), finding_id)

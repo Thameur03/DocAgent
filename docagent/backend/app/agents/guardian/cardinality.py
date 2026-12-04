@@ -19,7 +19,7 @@ _QUANTIFIERS = frozenset(
     "seul seule deux trois quatre cinq six sept huit neuf dix".split()
 )
 _QUANTIFIER_ALIASES = {"toutes": "tous", "certaines": "certains", "seule": "seul", "nombreuses": "nombreux"}
-_SINGULAR = frozenset("a an one single each every this that un une ce cet cette chaque".split())
+_SINGULAR = frozenset("a an one single each every this that un une le la ce cet cette chaque".split())
 _PLURAL = frozenset(
     "both several many few multiple numerous these those two three four five six seven eight nine ten "
     "les des ces plusieurs deux trois quatre cinq six sept huit neuf dix".split()

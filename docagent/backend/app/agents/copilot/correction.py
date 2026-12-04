@@ -179,3 +179,52 @@ class CorrectionAgent(Specialist):
                 kept.append(edit)
         generation.data.suggestions = kept
         return generation
+
+
+class NoteCorrectionAgent(CorrectionAgent):
+    """A note has one approval decision; verify the combined edit, never its parts."""
+
+    instruction = (
+        "Correct all clear spelling, grammar and agreement errors in the visitor note, "
+        "in its original language. Return at most ONE grammar or spelling suggestion "
+        "whose original_text is the entire exact note and replacement_text the entire "
+        "corrected note. Combine all corrections into that single candidate. "
+        "Preserve facts, entity counts, names, dates, units, tense, negation and meaning. "
+        "Fix grammatical inflections when unchanged unambiguous determiners establish "
+        "the intended number (la sciences -> la science; les guide -> les guides). "
+        "Never change les guides to le guide. Do not rewrite for style or fill gaps. "
+        "Return no suggestions if the note is already correct. Leave other fields empty."
+    )
+
+    async def run(self, payload):
+        generation = await super().run(payload)
+        edits = generation.data.suggestions
+        if len(edits) <= 1:
+            return generation
+        target = payload.get("target_paragraph_id")
+        source = next((p["text"] for p in payload["document"]["paragraphs"] if p["id"] == target), None)
+        spans = []
+        if source is not None and len(edits) <= 64:
+            for edit in edits:
+                start = source.find(edit.original_text)
+                if (edit.paragraph_id != target or start < 0 or
+                    source.find(edit.original_text, start + 1) >= 0 or
+                    edit.category not in _ERRORS_ONLY):
+                    break
+                spans.append((start, start + len(edit.original_text), edit.replacement_text))
+        spans.sort()
+        if (len(spans) != len(edits) or
+            any(a[1] > b[0] for a, b in zip(spans, spans[1:]))):
+            # Leave invalid or overlapping sets to the existing fail-closed verifier.
+            return generation
+        corrected = source
+        for start, end, replacement in reversed(spans):
+            corrected = corrected[:start] + replacement + corrected[end:]
+        if not corrected.strip() or len(corrected) > 4000 or corrected == source:
+            return generation
+        generation.data.suggestions = [edits[0].model_copy(update={
+            "original_text": source, "replacement_text": corrected,
+            "reason": "Combined grammar and spelling corrections; independently reviewed as one edit.",
+            "category": "grammar",
+        })]
+        return generation

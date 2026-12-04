@@ -77,8 +77,8 @@ def versions(document_id: str, request: Request, owner: Owner):
 
 
 @router.get("/documents/{document_id}/suggestions", response_model=list[Suggestion])
-def suggestions(document_id: str, request: Request, owner: Owner):
-    return request.app.state.db.items(owner, document_id, "suggestions")
+def suggestions(document_id: str, request: Request, owner: Owner, include_history: bool = False):
+    return request.app.state.db.items(owner, document_id, "suggestions", include_history)
 
 
 @router.patch("/suggestions/{suggestion_id}", response_model=Suggestion)
@@ -89,8 +89,8 @@ def decide_suggestion(suggestion_id: str, body: SuggestionDecision, request: Req
 
 
 @router.get("/documents/{document_id}/findings", response_model=list[Finding])
-def findings(document_id: str, request: Request, owner: Owner):
-    return request.app.state.db.items(owner, document_id, "findings")
+def findings(document_id: str, request: Request, owner: Owner, include_history: bool = False):
+    return request.app.state.db.items(owner, document_id, "findings", include_history)
 
 
 @router.patch("/findings/{finding_id}", response_model=Finding)

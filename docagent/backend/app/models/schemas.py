@@ -54,7 +54,7 @@ class SuggestionDraft(Schema):
 
 class Suggestion(SuggestionDraft):
     id: str
-    status: Literal["pending", "accepted", "rejected"] = "pending"
+    status: Literal["pending", "accepted", "rejected", "superseded"] = "pending"
     source_version: int
 
 
@@ -69,7 +69,7 @@ class FindingDraft(Schema):
 
 class Finding(FindingDraft):
     id: str
-    status: Literal["open", "resolved", "dismissed"] = "open"
+    status: Literal["open", "resolved", "dismissed", "superseded"] = "open"
 
 
 class Summary(Schema):

@@ -72,3 +72,26 @@ Reject stale modifications with HTTP 409.
 Frontend and backend developers must coordinate
 before changing this contract.
 FastAPI OpenAPI schemas must remain synchronized.
+
+## Review lifecycle (SQLite schema v2)
+
+`GET /documents/{id}/suggestions` and `GET /documents/{id}/findings`
+return current actionable results by default (decided suggestions remain available
+for compatibility). Append `?include_history=true` to include read-only history,
+including items returned with `status: "superseded"`. Accepted/rejected and
+resolved/dismissed human decisions retain their original statuses.
+
+A new full analysis with a successful edit-generation stage withdraws earlier
+pending proposals from the same revision. Completed full analyses also replace
+old open findings. Partial/failed reviews retain unmatched findings; matching
+results replace duplicates. A provider outage alone does not clear the last
+verified proposals. Scoped chat, summary and rewrite do not replace a full review.
+Equivalent previously rejected edits and resolved/dismissed findings (as matched
+by the lifecycle's conservative keys) are not automatically reopened on the
+same revision. A new revision requires fresh review. Prior decisions remain in history.
+
+Superseded suggestions and findings reject new PATCH decisions with HTTP 409
+(`superseded_result`). Stale suggestions cannot be accepted. Stale findings
+cannot be reopened. All changes and inserts run in one SQLite write transaction.
+The analysis response contains the new visible results, not the entire retained
+active workspace; GET the two result lists to refresh the workspace.

@@ -11,7 +11,7 @@ the supplied paragraph IDs. Contradictions need evidence for both claims. Refere
 supplied reference_document_id; document citations use null. Cite only supplied passages.
 Corrections preserve all facts, names, dates, numbers, units, entity cardinality and uncertainty.
 For agreement, prefer fixing the verb to changing the number of entities: "teams is" -> "teams are".
-Only repair a noun inflection when an unchanged explicit count establishes the intended number. Report factual conflicts
+Only repair a noun inflection when an unchanged explicit count or unambiguous determiner establishes the intended number. Report factual conflicts
 as findings with a question for the human; NEVER silently choose the correct fact or fill missing data.
 Suggestions use a unique exact original substring and replacement in the SAME paragraph, without
 newlines. Avoid overlapping suggestions; group related corrections when necessary. Do not emit
