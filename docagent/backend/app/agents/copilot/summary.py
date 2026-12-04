@@ -80,12 +80,21 @@ class SummaryAgent(Specialist):
         "none. citations: exact substrings supporting the "
         "overview and key points, using reference_document_id only for reference passages. "
         "Do not present conflicting or uncertain claims as settled, and do not imply the "
-        "document is complete or correct when issues remain."
+        "document is complete or correct when issues remain. When target_paragraph_id is "
+        "set, the supplied document holds only that paragraph: summarize that paragraph only, "
+        "using reference passages only to support claims about it."
     )
 
     async def run(self, payload):
-        language = document_language(payload.get("document", {}))
+        document = payload.get("document", {})
+        language = document_language(document)  # from the whole document, not the target
         request = payload | ({"document_language": language} if language else {})
+        target = payload.get("target_paragraph_id")
+        scoped = [p for p in document.get("paragraphs", []) if p.get("id") == target]
+        if scoped:
+            # "Summarize paragraph 2": the model only sees that paragraph, so the scope is
+            # guaranteed rather than requested.
+            request["document"] = document | {"paragraphs": scoped}
         generation = await super().run(request)
         generation.data.summary = _finalize(generation.data.summary, payload.get("findings", []))
         return generation

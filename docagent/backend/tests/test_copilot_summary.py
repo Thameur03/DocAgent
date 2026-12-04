@@ -149,3 +149,73 @@ def test_advanced_analysis_summary_reports_the_detected_contradiction(settings):
         response = client.post(base + "/analyze", json={"mode": "advanced"})
     assert response.status_code == 200
     assert response.json()["summary"]["unresolved_issues"] == ["Conflicting opening dates"]
+
+
+# --- Targeted summaries (integrated-review finding I-5) ----------------------------------
+
+
+def test_targeted_summary_only_sends_the_target_paragraph():
+    _, provider = summarize(Summary(), target_paragraph_id="p2")
+    sent = provider.calls[0]["payload"]
+    assert sent["document"]["paragraphs"] == [{"id": "p2", "text": "The museum opened in 2020."}]
+    assert sent["target_paragraph_id"] == "p2"
+
+
+def test_untargeted_or_unknown_target_summarizes_the_whole_document():
+    for target in (None, "p9"):
+        _, provider = summarize(Summary(), target_paragraph_id=target)
+        assert provider.calls[0]["payload"]["document"]["paragraphs"] == DOCUMENT["paragraphs"]
+
+
+def test_language_of_a_targeted_summary_comes_from_the_whole_document():
+    document = DOCUMENT | {
+        "paragraphs": [
+            {"id": "p1", "text": "Le musée a ouvert en 2019 et les visiteurs sont venus."},
+            {"id": "p2", "text": "Budget 2021"},
+        ]
+    }
+    _, provider = summarize(Summary(), document=document, target_paragraph_id="p2")
+    assert provider.calls[0]["payload"]["document_language"] == "fr"
+
+
+def test_summary_endpoint_without_target_sends_the_whole_document(settings):
+    provider = MockProvider([AIOutput(summary=Summary(overview="A museum.", citations=[CITATION]))])
+    with TestClient(create_app(settings, provider)) as client:
+        created = client.post(
+            "/api/v1/documents",
+            json={
+                "title": "Museum",
+                "text": "The museum opened in 2019.\nThe museum opened in 2020.",
+            },
+        )
+        base = f"/api/v1/documents/{created.json()['id']}"
+        assert client.post(base + "/summary").status_code == 200
+    assert [p["id"] for p in provider.calls[0]["payload"]["document"]["paragraphs"]] == [
+        "p1",
+        "p2",
+    ]
+
+
+def test_chat_summary_of_one_paragraph_is_scoped_to_it(settings):
+    provider = MockProvider(
+        [
+            AIOutput(
+                summary=Summary(
+                    overview="The museum opened in 2020.",
+                    citations=[Evidence(paragraph_id="p2", quote="The museum opened in 2020")],
+                )
+            )
+        ]
+    )
+    with TestClient(create_app(settings, provider)) as client:
+        created = client.post(
+            "/api/v1/documents",
+            json={
+                "title": "Museum",
+                "text": "The museum opened in 2019.\nThe museum opened in 2020.",
+            },
+        )
+        base = f"/api/v1/documents/{created.json()['id']}"
+        response = client.post(base + "/chat", json={"message": "Summarize paragraph 2"})
+    assert response.status_code == 200
+    assert [p["id"] for p in provider.calls[0]["payload"]["document"]["paragraphs"]] == ["p2"]
