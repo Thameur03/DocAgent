@@ -15,6 +15,7 @@ from app.core.database import Database
 from app.core.errors import AppError
 from app.core.security import BodyLimitMiddleware, RateLimiter
 from app.services.llm import GeminiProvider
+from app.workspace_routes import install_workspace
 
 
 def create_app(settings: Settings | None = None, provider=None) -> FastAPI:
@@ -108,6 +109,7 @@ def create_app(settings: Settings | None = None, provider=None) -> FastAPI:
 
     app.include_router(router)
     app.include_router(intelligence_router)
+    install_workspace(app)
     return app
 
 
